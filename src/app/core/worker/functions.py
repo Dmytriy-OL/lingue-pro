@@ -3,10 +3,16 @@ import logging
 from typing import Any
 
 import structlog
-import uvloop
 from arq.worker import Worker
 
-asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+# ---- Safe uvloop setup ----
+try:
+    import uvloop
+except ImportError:
+    uvloop = None
+
+if uvloop is not None:
+    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 
 # -------- background tasks --------

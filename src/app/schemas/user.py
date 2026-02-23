@@ -8,7 +8,13 @@ from ..core.schemas import PersistentDeletion, TimestampSchema, UUIDSchema
 
 class UserBase(BaseModel):
     name: Annotated[str, Field(min_length=2, max_length=30, examples=["User Userson"])]
-    username: Annotated[str, Field(min_length=2, max_length=20, pattern=r"^[a-z0-9]+$", examples=["userson"])]
+    surname: Annotated[str, Field(min_length=2, max_length=30, examples=["Userson"])]
+    username: Annotated[str | None, Field(
+        min_length=2,
+        max_length=20,
+        pattern=r"^[a-z0-9]+$",
+        examples=["userson"]
+    )] = None
     email: Annotated[EmailStr, Field(examples=["user.userson@example.com"])]
 
 
