@@ -1,13 +1,14 @@
 from datetime import datetime, timedelta, UTC
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.config import settings
 from ...core.db.database import async_get_db
 from ...core.exceptions.http_exceptions import UnauthorizedException
-from ...core.security import (get_password_hash, generate_email_verification_token)
+from ...core.security import (get_password_hash, generate_email_verification_token, ACCESS_TOKEN_EXPIRE_MINUTES,
+                              create_access_token, create_refresh_token)
 from ...core.utils.email import send_verification_email
 from ...crud.crud_users import crud_users
 from ...crud.crud_pending_user import crud_pending_user
@@ -70,6 +71,7 @@ async def verify_email(token: str, db: AsyncSession = Depends(async_get_db)):
 
 @router.post("/complete-registration")
 async def complete_registration(
+        response: Response,
         form_data: Annotated[CompleteRegistration, Depends()],
         db: AsyncSession = Depends(async_get_db)
 ):
@@ -83,7 +85,7 @@ async def complete_registration(
     if not pending:
         raise UnauthorizedException("Invalid or expired token")
 
-    await crud_users.create(
+    user = await crud_users.create(
         db=db,
         object=UserCreateInternal(
             email=pending.email,
@@ -95,4 +97,14 @@ async def complete_registration(
     )
 
     await crud_pending_user.delete(db=db, id=pending.id)
-    return {"message": "Registration completed successfully"}
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = await create_access_token(data={"sub": user.email}, expires_delta=access_token_expires)
+
+    refresh_token = await create_refresh_token(data={"sub": user.email})
+    max_age = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
+
+    response.set_cookie(
+        key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="lax", max_age=max_age
+    )
+
+    return {"access_token": access_token, "token_type": "bearer", "message": "Registration completed successfully"}
