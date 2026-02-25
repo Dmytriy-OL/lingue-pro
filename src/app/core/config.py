@@ -3,6 +3,7 @@ from enum import Enum
 
 from pydantic import SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
 
 
 class AppSettings(BaseSettings):
@@ -174,6 +175,32 @@ class CORSSettings(BaseSettings):
     CORS_METHODS: list[str] = ["*"]
     CORS_HEADERS: list[str] = ["*"]
 
+    @field_validator("CORS_ORIGINS", "CORS_METHODS", "CORS_HEADERS", mode="before")
+    @classmethod
+    def parse_cors(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            if value == "*":
+                return ["*"]
+            return [v.strip() for v in value.split(",") if v.strip()]
+        return value
+
+
+class EmailSettings(BaseSettings):
+    EMAIL_FROM: str = "noreply@example.com"
+    EMAIL_FROM_NAME: str = "Lingue-pro"
+    EMAIL_SMTP_HOST: str = "smtp.example.com"
+    EMAIL_SMTP_PORT: int = 587
+    EMAIL_SMTP_USER: str = "smtp_user"
+    EMAIL_SMTP_PASSWORD: SecretStr = SecretStr("supersecret")
+    EMAIL_SMTP_TLS: bool = True
+    EMAIL_SMTP_SSL: bool = False
+    EMAIL_VERIFICATION_EXPIRE_HOURS: int = 3
+
+
+class FrontendSettings(BaseSettings):
+    FRONTEND_URL: str = "http://localhost:3000"
+
 
 class Settings(
     AppSettings,
@@ -192,6 +219,8 @@ class Settings(
     CORSSettings,
     FileLoggerSettings,
     ConsoleLoggerSettings,
+    EmailSettings,
+    FrontendSettings
 ):
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".env"),
@@ -199,6 +228,25 @@ class Settings(
         case_sensitive=True,
         extra="ignore",
     )
+
+    @classmethod
+    def _split_env_list(cls, value: str | list[str] | None) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = value.strip()
+            if value == "*":
+                return ["*"]
+            return [v.strip() for v in value.split(",") if v.strip()]
+        if isinstance(value, list):
+            return value
+        return []
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.CORS_ORIGINS = self._split_env_list(kwargs.get("CORS_ORIGINS", self.CORS_ORIGINS))
+        self.CORS_METHODS = self._split_env_list(kwargs.get("CORS_METHODS", self.CORS_METHODS))
+        self.CORS_HEADERS = self._split_env_list(kwargs.get("CORS_HEADERS", self.CORS_HEADERS))
 
 
 settings = Settings()

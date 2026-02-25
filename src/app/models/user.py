@@ -1,10 +1,10 @@
 import uuid as uuid_pkg
+from uuid6 import uuid7
 from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
-from uuid6 import uuid7
 
 from ..core.db.database import Base
 
@@ -14,10 +14,13 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(autoincrement=True, primary_key=True, init=False)
 
-    name: Mapped[str] = mapped_column(String(30))
-    username: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(30), nullable=True)
+    surname: Mapped[str] = mapped_column(String(30), nullable=True)
+    username: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=True)
     email: Mapped[str] = mapped_column(String(50), unique=True, index=True)
-    hashed_password: Mapped[str] = mapped_column(String)
+    hashed_password: Mapped[str] = mapped_column(String, nullable=True)
+    terms_accepted: Mapped[bool] = mapped_column(default=False, nullable=False)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
     profile_image_url: Mapped[str] = mapped_column(String, default="https://profileimageurl.com")
     uuid: Mapped[uuid_pkg.UUID] = mapped_column(UUID(as_uuid=True), default_factory=uuid7, unique=True)
