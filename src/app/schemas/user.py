@@ -43,6 +43,7 @@ class UserCreate(UserBase):
 
 class UserCreateInternal(UserBase):
     hashed_password: str
+    tier_id: int | None = None
 
 
 class UserUpdate(BaseModel):
