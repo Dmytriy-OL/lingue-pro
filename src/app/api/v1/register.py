@@ -7,20 +7,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.config import settings
 from ...core.db.database import async_get_db
 from ...core.exceptions.http_exceptions import UnauthorizedException
+from ...core.schemas import Token
 from ...core.security import (get_password_hash, generate_email_verification_token, ACCESS_TOKEN_EXPIRE_MINUTES,
                               create_access_token, create_refresh_token)
 from ...core.utils.email import send_verification_email
+from ...crud.crud_tier import crud_tiers
 from ...crud.crud_users import crud_users
 from ...crud.crud_pending_user import crud_pending_user
 from ...schemas.responses import MessageOut
 from ...schemas.auth import RegisterUserIn, CompleteRegistration
 from ...schemas.user import UserCreateInternal
 from ...schemas.pending_user import PendingUserCreateInternal, PendingUserUpdateInternal, PendingUserRead
+from ...api.dependencies import rate_limiter_dependency
 
 router = APIRouter(tags=["register"])
 
 
-@router.post("/register", response_model=MessageOut)
+@router.post("/register", response_model=MessageOut, dependencies=[Depends(rate_limiter_dependency)])
 async def register_user(
         form_data: Annotated[RegisterUserIn, Depends()],
         db: Annotated[AsyncSession, Depends(async_get_db)],
@@ -69,7 +72,7 @@ async def verify_email(token: str, db: AsyncSession = Depends(async_get_db)):
     }
 
 
-@router.post("/complete-registration")
+@router.post("/complete-registration", response_model=Token)
 async def complete_registration(
         response: Response,
         form_data: Annotated[CompleteRegistration, Depends()],
@@ -85,6 +88,8 @@ async def complete_registration(
     if not pending:
         raise UnauthorizedException("Invalid or expired token")
 
+    default_tier = await crud_tiers.get(db=db, name="free")
+    default_tier_id = default_tier["id"] if default_tier else None
     user = await crud_users.create(
         db=db,
         object=UserCreateInternal(
@@ -93,6 +98,7 @@ async def complete_registration(
             name=form_data.name,
             surname=form_data.surname,
             username=form_data.username,
+            tier_id=default_tier_id
         )
     )
 
@@ -107,4 +113,4 @@ async def complete_registration(
         key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="lax", max_age=max_age
     )
 
-    return {"access_token": access_token, "token_type": "bearer", "message": "Registration completed successfully"}
+    return {"access_token": access_token, "token_type": "bearer"}
