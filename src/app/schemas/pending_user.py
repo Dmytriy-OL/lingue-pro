@@ -9,7 +9,6 @@ class PendingUserCreate(BaseModel):
 
     name: Annotated[str | None, Field(min_length=2, max_length=30)] = None
     surname: Annotated[str | None, Field(min_length=2, max_length=30)] = None
-    username: Annotated[str | None, Field(min_length=2, max_length=20)] = None
     email: EmailStr
     password: Annotated[str, Field(min_length=8)]
     terms_accepted: Literal[True]
@@ -18,7 +17,6 @@ class PendingUserCreate(BaseModel):
 class PendingUserCreateInternal(BaseModel):
     name: str | None = None
     surname: str | None = None
-    username: str | None = None
 
     email: EmailStr
     hashed_password: str
@@ -33,7 +31,6 @@ class PendingUserUpdate(BaseModel):
 
     name: str | None = None
     surname: str | None = None
-    username: str | None = None
 
     email: EmailStr | None = None
     hashed_password: str | None = None
@@ -54,7 +51,6 @@ class PendingUserRead(BaseModel):
     id: int
     name: str | None
     surname: str | None
-    username: str | None
     hashed_password: str
     email: EmailStr
     terms_accepted: bool

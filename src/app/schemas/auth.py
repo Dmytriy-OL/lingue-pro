@@ -30,4 +30,4 @@ class CompleteRegistration(BaseModel):
     token: Annotated[str, Field(description="Email verification token sent to the user")]
     name: Annotated[str, Field(min_length=2, max_length=30, example="Ivan")]
     surname: Annotated[str, Field(min_length=2, max_length=30, example="Ivanov")]
-    username: Annotated[str | None, Field(min_length=2, max_length=20, example="ivan123")] = None
+    username: Annotated[str, Field(min_length=2, max_length=20, example="ivan123")]

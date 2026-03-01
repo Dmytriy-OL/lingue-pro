@@ -15,7 +15,6 @@ class PendingUser(Base):
 
     name: Mapped[str] = mapped_column(String(30), nullable=True)
     surname: Mapped[str] = mapped_column(String(30), nullable=True)
-    username: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=True)
     hashed_password: Mapped[str | None] = mapped_column(String)
     terms_accepted: Mapped[bool] = mapped_column(default=False, nullable=False)
     terms_accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),

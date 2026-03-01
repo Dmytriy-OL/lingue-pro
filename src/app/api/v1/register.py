@@ -9,7 +9,7 @@ from ...core.db.database import async_get_db
 from ...core.exceptions.http_exceptions import UnauthorizedException
 from ...core.schemas import Token
 from ...core.security import (get_password_hash, generate_email_verification_token, ACCESS_TOKEN_EXPIRE_MINUTES,
-                              create_access_token, create_refresh_token)
+                              create_access_token, create_refresh_token, authenticate_user)
 from ...core.utils.email import send_verification_email
 from ...crud.crud_tier import crud_tiers
 from ...crud.crud_users import crud_users
@@ -87,6 +87,10 @@ async def complete_registration(
     )
     if not pending:
         raise UnauthorizedException("Invalid or expired token")
+
+    username_exists = await crud_users.exists(db=db, username=form_data.username)
+    if username_exists:
+        raise UnauthorizedException("Username is already taken")
 
     default_tier = await crud_tiers.get(db=db, name="free")
     default_tier_id = default_tier["id"] if default_tier else None

@@ -16,7 +16,7 @@ class User(Base):
 
     name: Mapped[str] = mapped_column(String(30), nullable=True)
     surname: Mapped[str] = mapped_column(String(30), nullable=True)
-    username: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=True)
+    username: Mapped[str] = mapped_column(String(20), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     hashed_password: Mapped[str] = mapped_column(String, nullable=True)
     terms_accepted: Mapped[bool] = mapped_column(default=False, nullable=False)
@@ -30,4 +30,4 @@ class User(Base):
     is_deleted: Mapped[bool] = mapped_column(default=False, index=True)
     is_superuser: Mapped[bool] = mapped_column(default=False)
 
-    tier_id: Mapped[int | None] = mapped_column(ForeignKey("tier.id"), index=True, default=None, init=False)
+    tier_id: Mapped[int | None] = mapped_column(ForeignKey("tier.id"), index=True, default=None)
