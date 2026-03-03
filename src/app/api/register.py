@@ -3,18 +3,18 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from ...core.config import settings
-from ...core.db.database import async_get_db
-from ...core.exceptions.http_exceptions import BadRequestException, DuplicateValueException
-from ...core.schemas import Token, MessageOut
-from ...core.security import (get_password_hash, generate_email_verification_token, ACCESS_TOKEN_EXPIRE_MINUTES,
+from ..core.config import settings
+from ..core.db.database import async_get_db
+from ..core.exceptions.http_exceptions import BadRequestException, DuplicateValueException
+from ..core.schemas import Token, MessageOut
+from ..core.security import (get_password_hash, generate_email_verification_token, ACCESS_TOKEN_EXPIRE_MINUTES,
                               create_access_token, create_refresh_token)
-from ...core.utils.email import send_verification_email
-from ...crud.crud_tier import crud_tiers
-from ...crud.crud_users import crud_users
-from ...schemas.auth import RegisterUserIn, CompleteRegistration, UserEmailResend
-from ...schemas.user import UserCreateInternal, UserUpdateInternal, UserRead
-from ...api.dependencies import rate_limiter_dependency
+from ..core.utils.email import send_verification_email
+from ..crud.crud_tier import crud_tiers
+from ..crud.crud_users import crud_users
+from ..schemas.auth import RegisterUserIn, CompleteRegistration, UserEmailResend
+from ..schemas.user import UserCreateInternal, UserUpdateInternal, UserRead
+from ..api.deps.dependencies import rate_limiter_dependency
 
 router = APIRouter(tags=["register"])
 
