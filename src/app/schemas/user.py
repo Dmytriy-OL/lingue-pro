@@ -27,7 +27,6 @@ class UserRead(BaseModel):
     surname: Optional[str] = Field(None, min_length=2, max_length=30, examples=["Ivanov"])
 
     profile_image_url: str
-    is_email_verified: bool
 
     model_config = {"from_attributes": True}
 
@@ -42,7 +41,6 @@ class UserCreateInternal(UserBase):
     hashed_password: str
     verification_token: str
     token_expires_at: datetime
-    terms_accepted: bool = True
     tier_id: int | None = None
 
 
@@ -65,7 +63,7 @@ class UserUpdateInternal(BaseModel):
     is_email_verified: bool = False
     verification_token: Optional[str] = None
     token_expires_at: Optional[datetime] = None
-    registration_completed: Optional[datetime] = None
+    registration_completed_at: Optional[datetime] = None
 
 
 class UserTierUpdate(BaseModel):
