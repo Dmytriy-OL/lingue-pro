@@ -17,13 +17,11 @@ class User(Base):
     surname: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, default=None)
     hashed_password: Mapped[Optional[str]] = mapped_column(String, nullable=True, default=None)
 
-    terms_accepted: Mapped[bool] = mapped_column(Boolean, default=False)
-
     verification_token: Mapped[Optional[str]] = mapped_column(String, nullable=True, index=True, default=None)
     token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
 
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
-    registration_completed: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), default=None)
+    registration_completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), default=None)
 
     profile_image_url: Mapped[str] = mapped_column(String, default="https://profileimageurl.com")
     uuid: Mapped[uuid_pkg.UUID] = mapped_column(UUID(as_uuid=True), default_factory=uuid7, unique=True, init=False)
