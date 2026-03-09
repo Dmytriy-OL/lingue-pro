@@ -8,7 +8,7 @@ from ..core.db.database import async_get_db
 from ..core.exceptions.http_exceptions import BadRequestException, DuplicateValueException
 from ..core.schemas import Token, MessageOut
 from ..core.security import (get_password_hash, generate_email_verification_token, ACCESS_TOKEN_EXPIRE_MINUTES,
-                              create_access_token, create_refresh_token)
+                             create_access_token, create_refresh_token)
 from ..core.utils.email import send_verification_email
 from ..crud.crud_tier import crud_tiers
 from ..crud.crud_users import crud_users
@@ -63,12 +63,12 @@ async def resend_verification_email(
         form_data: Annotated[UserEmailResend, Depends()],
         db: AsyncSession = Depends(async_get_db)
 ):
-    user = await crud_users.get(db=db, email=form_data.email, schema_to_select=UserRead, return_as_model=True)
+    user = await crud_users.get(db=db, email=form_data.email)
 
     if not user:
         raise BadRequestException("User not found")
 
-    if user.is_email_verified:
+    if user["is_email_verified"]:
         raise BadRequestException("Email already verified")
 
     new_token = await generate_email_verification_token()
@@ -80,7 +80,7 @@ async def resend_verification_email(
         )
     )
 
-    await crud_users.update(db=db, id=user.id, object=update_data, schema_to_select=None)
+    await crud_users.update(db=db, id=user["id"], object=update_data, schema_to_select=None)
 
     await send_verification_email(email=form_data.email, token=new_token)
 
@@ -111,7 +111,7 @@ async def complete_registration(
         is_email_verified=True,
         verification_token=None,
         token_expires_at=None,
-        registration_completed=datetime.now(UTC)
+        registration_completed_at=datetime.now(UTC)
     )
 
     await crud_users.update(db=db, id=user.id, object=update_data, schema_to_select=None)
