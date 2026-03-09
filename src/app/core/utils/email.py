@@ -26,3 +26,10 @@ async def send_verification_email(email: str, token: str) -> None:
     subject = "Confirm your email"
     body = f"Click this link to confirm your email: {link}"
     await send_email(email, subject, body)
+
+
+async def password_change_letter(email: str, token: str) -> None:
+    link = f"{settings.FRONTEND_URL}/password-change?change={token}"
+    subject = "Change password on Lingue-pro "
+    body = f"Click to change password: {link}"
+    await send_email(email, subject, body)
