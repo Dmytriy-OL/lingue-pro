@@ -196,10 +196,19 @@ class EmailSettings(BaseSettings):
     EMAIL_SMTP_TLS: bool = True
     EMAIL_SMTP_SSL: bool = False
     EMAIL_VERIFICATION_EXPIRE_HOURS: int = 3
+    EMAIL_CHANGE_PASSWORD: int = 15
 
 
 class FrontendSettings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
+
+
+class R2Cloudflare(BaseSettings):
+    R2_ENDPOINT: str = "http://localhost:3000"
+    R2_ACCESS_KEY_ID: str = "you_id"
+    R2_SECRET_ACCESS_KEY: str = "you_secret_key"
+    R2_PUBLIC_URL: str = "you_public_url"
+    BUCKET_NAME: str = "lingue-pro"
 
 
 class Settings(
@@ -220,7 +229,8 @@ class Settings(
     FileLoggerSettings,
     ConsoleLoggerSettings,
     EmailSettings,
-    FrontendSettings
+    FrontendSettings,
+    R2Cloudflare
 ):
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".env"),
