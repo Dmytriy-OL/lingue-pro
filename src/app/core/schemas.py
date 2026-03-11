@@ -84,3 +84,8 @@ class TokenBlacklistCreate(TokenBlacklistBase):
 
 class TokenBlacklistUpdate(TokenBlacklistBase):
     pass
+
+
+# -------------- messages / responses --------------
+class MessageOut(BaseModel):
+    message: str
