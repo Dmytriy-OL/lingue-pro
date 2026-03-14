@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Optional
 import uuid as uuid_pkg
 from uuid6 import uuid7
-from sqlalchemy import DateTime, ForeignKey, String, Boolean
+from sqlalchemy import DateTime, ForeignKey, String, Boolean, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .associations import teacher_language
@@ -46,6 +46,8 @@ class Teacher(Base):
         cascade="all, delete-orphan",
         init=False
     )
+    registration_step: Mapped[Optional[int]] = mapped_column(Integer, default=1)
+
     verification_code: Mapped[Optional[str]] = mapped_column(String(6), nullable=True, index=True, default=None)
     token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
 
