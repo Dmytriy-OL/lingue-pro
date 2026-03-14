@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, Integer
 from ..core.db.database import Base
 from typing import Optional
 
@@ -13,8 +13,7 @@ class Certificate(Base):
     title: Mapped[str] = mapped_column(String(255))
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    start_year: Mapped[Optional[int]] = mapped_column(nullable=True)
-    end_year: Mapped[Optional[int]] = mapped_column(nullable=True)
+    year_of_receipt: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     certificate_file: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
