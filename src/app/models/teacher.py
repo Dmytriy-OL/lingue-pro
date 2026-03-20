@@ -48,7 +48,7 @@ class Teacher(Base):
     )
     registration_step: Mapped[Optional[int]] = mapped_column(Integer, default=1)
 
-    verification_code: Mapped[Optional[str]] = mapped_column(String(6), nullable=True, index=True, default=None)
+    verification_token: Mapped[Optional[str]] = mapped_column(String, nullable=True, index=True, default=None)
     token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
 
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
