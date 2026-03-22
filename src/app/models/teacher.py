@@ -31,7 +31,7 @@ class Teacher(Base):
         cascade="all, delete-orphan",
         init=False
     )
-    education: Mapped[list["Education"]] = relationship(
+    educations: Mapped[list["Education"]] = relationship(
         back_populates="teacher",
         cascade="all, delete-orphan",
         init=False
