@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from .health import router as health_router
-from .login import router as login_router
+from .auth import router as login_router
 from .logout import router as logout_router
 from .posts import router as posts_router
 from .rate_limits import router as rate_limits_router
@@ -9,6 +9,7 @@ from .tasks import router as tasks_router
 from .tiers import router as tiers_router
 from .users import router as users_router
 from .register import router as register_router
+from .teacher import router as teacher_router
 
 router = APIRouter(prefix="/api")
 router.include_router(health_router)
@@ -20,3 +21,4 @@ router.include_router(tasks_router)
 router.include_router(tiers_router)
 router.include_router(rate_limits_router)
 router.include_router(register_router)
+router.include_router(teacher_router)
