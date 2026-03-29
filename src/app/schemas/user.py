@@ -1,7 +1,7 @@
 from datetime import datetime, UTC
 from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from ..core.schemas import PersistentDeletion, TimestampSchema, UUIDSchema
 
@@ -27,7 +27,6 @@ class UserRead(BaseModel):
     surname: Optional[str] = Field(None, min_length=2, max_length=30, examples=["Ivanov"])
 
     profile_image_url: str
-    is_email_verified: bool
 
     model_config = {"from_attributes": True}
 
@@ -42,21 +41,14 @@ class UserCreateInternal(UserBase):
     hashed_password: str
     verification_token: str
     token_expires_at: datetime
-    terms_accepted: bool = True
     tier_id: int | None = None
 
 
 class UserUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Annotated[str | None, Field(min_length=2, max_length=30, examples=["User Userberg"], default=None)]
-    email: Annotated[EmailStr | None, Field(examples=["user.userberg@example.com"], default=None)]
-    profile_image_url: Annotated[
-        str | None,
-        Field(
-            pattern=r"^(https?|ftp)://[^\s/$.?#].[^\s]*$", examples=["https://www.profileimageurl.com"], default=None
-        ),
-    ]
+    name: Optional[str] = None
+    surname: Optional[str] = None
 
 
 class UserUpdateInternal(BaseModel):
@@ -65,7 +57,33 @@ class UserUpdateInternal(BaseModel):
     is_email_verified: bool = False
     verification_token: Optional[str] = None
     token_expires_at: Optional[datetime] = None
-    registration_completed: Optional[datetime] = None
+    registration_completed_at: Optional[datetime] = None
+
+
+class NewPasswordBase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_password: Annotated[str, Field(min_length=8, examples=["Userson2323"])]
+    confirm_password: Annotated[str, Field(min_length=8, examples=["Userson2323"])]
+
+    @field_validator("confirm_password")
+    def passwords_match(cls, v: str, info):
+        password = info.data.get("new_password")
+        if password != v:
+            raise ValueError("Passwords do not match")
+        return v
+
+
+class UserPasswordUpdate(NewPasswordBase):
+    model_config = ConfigDict(extra="forbid")
+
+    old_password: Annotated[str, Field(min_length=8, examples=["Userson2323"])]
+
+
+class UserPasswordReset(NewPasswordBase):
+    model_config = ConfigDict(extra="forbid")
+
+    token: Annotated[str, Field(min_length=32, max_length=100)]
 
 
 class UserTierUpdate(BaseModel):
@@ -73,6 +91,12 @@ class UserTierUpdate(BaseModel):
 
 
 class UserDelete(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[EmailStr, Field(examples=["user.userson@example.com"])]
+
+
+class UserDeleteInternal(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     is_deleted: bool
