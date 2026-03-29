@@ -7,7 +7,7 @@ from ..core.db.models import NamedEntityMixin
 class Language(Base, NamedEntityMixin):
     __tablename__ = "languages"
 
-    teachers: Mapped[list["Teacher"]] = relationship(
-        secondary=teacher_language,
-        back_populates="languages_spoken"
+    teacher_links: Mapped[list["TeacherLanguage"]] = relationship(
+        back_populates="language",
+        init=False
     )

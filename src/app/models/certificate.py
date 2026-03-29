@@ -7,7 +7,7 @@ from typing import Optional
 class Certificate(Base):
     __tablename__ = "certificates"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, init=False)
     teacher_id: Mapped[int] = mapped_column(ForeignKey("teachers.id", ondelete="CASCADE"), index=True)
 
     title: Mapped[str] = mapped_column(String(255))
@@ -17,4 +17,4 @@ class Certificate(Base):
 
     certificate_file: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
-    teacher: Mapped["Teacher"] = relationship(back_populates="certificates")
+    teacher: Mapped["Teacher"] = relationship(back_populates="certificates", init=False)

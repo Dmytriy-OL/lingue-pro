@@ -18,12 +18,19 @@ class Teacher(Base):
     surname: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, default=None)
     hashed_password: Mapped[Optional[str]] = mapped_column(String, nullable=True, default=None)
 
-    country_of_birth_id: Mapped[Optional[int]] = mapped_column(ForeignKey("countries.id"), nullable=True, default=None)
-    country: Mapped["Country | None"] = relationship(back_populates="teachers", init=False)
+    country_of_birth_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("countries.id"), nullable=True, default=None
+    )
 
-    languages_spoken: Mapped[list["Language"]] = relationship(
-        secondary=teacher_language,
+    country: Mapped[Optional["Country"]] = relationship(
         back_populates="teachers",
+        init=False,
+        lazy="selectin"
+    )
+
+    language_links: Mapped[list["TeacherLanguage"]] = relationship(
+        back_populates="teacher",
+        cascade="all, delete-orphan",
         init=False
     )
     certificates: Mapped[list["Certificate"]] = relationship(
