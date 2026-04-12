@@ -1,25 +1,21 @@
 import json
-import uuid as uuid_pkg
 from typing import Annotated, List, Optional, Any
-from datetime import datetime, timedelta, UTC
 
 from fastapi import APIRouter, Depends, UploadFile, File, Form
 from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.config import settings
 from ..core.db.database import async_get_db
-from ..core.exceptions.http_exceptions import BadRequestException, NotFoundException
+from ..core.exceptions.http_exceptions import BadRequestException
 from ..core.schemas import MessageOut
-from ..core.security import generate_email_verification_token
-from ..core.services.r2_service import upload_image_to_r2, upload_file_to_r2
-from ..core.utils.email import send_verification_email
+from ..core.services.r2_service import upload_file_to_r2
 
 from ..crud.crud_description import crud_descriptions
 from ..crud.crud_prices import crud_prices
 from ..crud.crud_educations import crud_educations
 from ..crud.crud_teachers import crud_teachers
 from ..crud.crud_certificates import crud_certificates
+from ..api.deps.dependencies import get_current_teacher
 
 from ..models import Language, Teacher
 from ..models.teacher_language import TeacherLanguage
@@ -31,42 +27,26 @@ from ..schemas.education import EducationCreateInternal
 from ..schemas.price import PriceCreateInternal
 from ..schemas.teacher import TeacherRead
 
-router = APIRouter(tags=["teacher"])
+router = APIRouter(prefix="/teachers", tags=["teacher"])
 
 
-@router.patch("/register/teacher/step-2/{uuid}", response_model=TeacherRead)
-async def register_teacher_step_2(
-        uuid: uuid_pkg.UUID,
+@router.patch("/me/profile", response_model=TeacherRead)
+async def update_teacher_professional_profile(
         form_data: CompleteAboutMe,
-        db: AsyncSession = Depends(async_get_db)
+        current_teacher: Annotated[dict, Depends(get_current_teacher)],
+        db: AsyncSession = Depends(async_get_db),
 ) -> Any:
-    teacher = await crud_teachers.get(
-        db=db,
-        uuid=uuid,
-        return_as_model=True,
-        schema_to_select=TeacherRead
-    )
-
-    if not teacher:
-        raise NotFoundException("Teacher not found")
-
-    update_data = {
-        "name": form_data.name,
-        "surname": form_data.surname,
-        "country_of_birth_id": form_data.country_of_birth_id,
-        "registration_step": 2
-    }
-    await crud_teachers.update(db=db, id=teacher.id, object=update_data, commit=False)
+    teacher_id = current_teacher["id"]
 
     price_data = PriceCreateInternal(
-        teacher_id=teacher.id,
+        teacher_id=teacher_id,
         subject_id=form_data.subject,
         amount=form_data.price,
     )
     await crud_prices.create(db=db, object=price_data, commit=False)
 
     await db.execute(
-        delete(TeacherLanguage).where(TeacherLanguage.teacher_id == teacher.id)
+        delete(TeacherLanguage).where(TeacherLanguage.teacher_id == teacher_id)
     )
 
     lang_names = [l.name for l in form_data.languages_spoken]
@@ -80,7 +60,7 @@ async def register_teacher_step_2(
             raise BadRequestException(f"Language '{lang_item.name}' not supported")
 
         tl = TeacherLanguage(
-            teacher_id=teacher.id,
+            teacher_id=teacher_id,
             language_id=lang_id,
             proficiency_level=lang_item.level
         )
@@ -88,40 +68,15 @@ async def register_teacher_step_2(
 
     try:
         await db.commit()
-        return await crud_teachers.get(db=db, id=teacher.id, schema_to_select=TeacherRead)
+        return await crud_teachers.get(db=db, id=teacher_id, schema_to_select=TeacherRead)
     except Exception as e:
         await db.rollback()
         raise e
 
 
-@router.patch("/register/teacher/step-3/{uuid}", response_model=TeacherRead, status_code=201)
-async def register_teacher_step_3(
-        uuid: uuid_pkg.UUID,
-        db: Annotated[AsyncSession, Depends(async_get_db)],
-        file: UploadFile = File(...)
-):
-    current_teacher = await crud_teachers.get(db=db, uuid=uuid)
-    if not current_teacher:
-        raise NotFoundException("Teacher not found")
-    # TODO: Add other extensions to file (png, webp)
-    image_url = await upload_image_to_r2(file, str(uuid))
-    update_data = {
-        "profile_image_url": image_url,
-        "registration_step": 3,
-    }
-    await crud_teachers.update(db=db, id=current_teacher["id"], object=update_data)
-
-    result = await crud_teachers.get(
-        db=db,
-        id=current_teacher["id"],
-        schema_to_select=TeacherRead
-    )
-    return result
-
-
-@router.patch("/register/teacher/step-4/{uuid}", response_model=TeacherRead, status_code=201)
-async def register_teacher_step_4(
-        uuid: uuid_pkg.UUID,
+@router.patch("/me/certificates", response_model=TeacherRead, status_code=200)
+async def upload_teacher_certificates(
+        current_teacher: Annotated[dict, Depends(get_current_teacher)],
         db: Annotated[AsyncSession, Depends(async_get_db)],
         files: Optional[List[UploadFile]] = File(None),
         metadata: str = Form(...)
@@ -132,16 +87,12 @@ async def register_teacher_step_4(
     except (json.JSONDecodeError, Exception):
         raise BadRequestException(detail="Invalid JSON format in metadata field")
 
-    current_teacher = await crud_teachers.get(db=db, uuid=uuid)
-    if not current_teacher:
-        raise NotFoundException("Teacher not found")
-
     if form_data.certifications:
         if len(files) != len(form_data.certifications):
             raise BadRequestException(detail="The number of files does not match the number of certificates")
 
         for i in range(len(files)):
-            file_url = await upload_file_to_r2(files[i], str(uuid), "certification")
+            file_url = await upload_file_to_r2(files[i], str(current_teacher["id"]), "certification")
 
             cert_internal = CertificateCreateInternal(
                 **form_data.certifications[i].model_dump(),
@@ -153,15 +104,14 @@ async def register_teacher_step_4(
     await crud_teachers.update(
         db=db,
         id=current_teacher["id"],
-        object={"registration_step": 4}
     )
 
     return await crud_teachers.get(db=db, id=current_teacher["id"], schema_to_select=TeacherRead)
 
 
-@router.patch("/register/teacher/step-5/{uuid}", response_model=TeacherRead, status_code=201)
-async def register_teacher_step_5(
-        uuid: uuid_pkg.UUID,
+@router.patch("/me/education", response_model=TeacherRead, status_code=200)
+async def add_teacher_education(
+        current_teacher: Annotated[dict, Depends(get_current_teacher)],
         db: Annotated[AsyncSession, Depends(async_get_db)],
         files: Optional[List[UploadFile]] = File(None),
         metadata: str = Form(...)
@@ -172,16 +122,12 @@ async def register_teacher_step_5(
     except Exception:
         raise BadRequestException(detail="Invalid JSON format in metadata")
 
-    current_teacher = await crud_teachers.get(db=db, uuid=uuid)
-    if not current_teacher:
-        raise NotFoundException("Teacher not found")
-
     if form_data.educations:
         if not files or len(files) != len(form_data.educations):
             raise BadRequestException(detail="Files count mismatch")
 
         for i in range(len(files)):
-            file_url = await upload_file_to_r2(files[i], str(uuid), "education")
+            file_url = await upload_file_to_r2(files[i], str(current_teacher["id"]), "education")
 
             educat_internal = EducationCreateInternal(
                 **form_data.educations[i].model_dump(),
@@ -193,36 +139,21 @@ async def register_teacher_step_5(
     await crud_teachers.update(
         db=db,
         id=current_teacher["id"],
-        object={"registration_step": 5}
     )
     return await crud_teachers.get(db=db, id=current_teacher["id"], schema_to_select=TeacherRead)
 
 
-@router.patch("/register/teacher/step-6/{uuid}", response_model=MessageOut, status_code=201)
-async def register_teacher_step_6(
-        uuid: uuid_pkg.UUID,
+@router.put("/me/description", response_model=MessageOut, status_code=200)
+async def update_teacher_bio(
+        current_teacher: Annotated[dict, Depends(get_current_teacher)],
         db: Annotated[AsyncSession, Depends(async_get_db)],
         form_data: TeacherDescription,
 ):
-    current_teacher = await crud_teachers.get(db=db, uuid=uuid)
-    if not current_teacher:
-        raise NotFoundException("Teacher not found")
-
     new_description = DescriptionCreateInternal(
         **form_data.model_dump(),
         teacher_id=current_teacher["id"],
     )
 
     await crud_descriptions.create(db=db, object=new_description, commit=False)
-    verification_token = await generate_email_verification_token()
-    update_data = {
-        "registration_step": 6,
-        "verification_token": verification_token,
-        "token_expires_at": datetime.now(UTC) + timedelta(
-            hours=settings.EMAIL_VERIFICATION_EXPIRE_HOURS
-        )
-    }
-    await crud_teachers.update(db=db, id=current_teacher["id"], object=update_data, schema_to_select=None)
 
-    await send_verification_email(email=current_teacher["email"], token=verification_token)
     return {"message": "OK"}

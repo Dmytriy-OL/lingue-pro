@@ -7,17 +7,11 @@ from ..core.db.enams import EnglishLevel
 class RegisterIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    name: Annotated[str, Field(min_length=2, max_length=50, examples=["Ivan"])]
+    surname: Annotated[str, Field(min_length=2, max_length=50, examples=["Ivanov"])]
     email: Annotated[EmailStr, Field(examples=["doliynik1@gmail.com"])]
     password: Annotated[str, Field(min_length=8, examples=["Str1ngst!"])]
-    confirm_password: Annotated[str, Field(min_length=8, examples=["Str1ngst!"])]
     accepted_terms: bool
-
-    @field_validator("confirm_password")
-    def passwords_match(cls, v: str, info):
-        password = info.data.get("password")
-        if password != v:
-            raise ValueError("Passwords do not match")
-        return v
 
     @field_validator("accepted_terms")
     def must_accept_terms(cls, v: bool):
@@ -55,7 +49,7 @@ class CompleteRegistration(BaseModel):
     surname: Annotated[str, Field(min_length=2, max_length=30, examples=["Ivanov"])]
 
 
-class RegistrationUser(CompleteRegistration):
+class RegistrationObject(CompleteRegistration):
     token: Annotated[str, Field(description="Email verification token sent to the user")]
 
 
@@ -180,6 +174,12 @@ class TeacherDescription(BaseModel):
 
 
 class UserEmailResend(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    email: Annotated[EmailStr, Field(examples=["doliynik1@gmail.com"])]
+    email: Annotated[
+        EmailStr,
+        Field(
+            description="User email to resend an email (password verification or recovery)",
+            examples=["doliynik1@gmail.com"]
+        )
+    ]

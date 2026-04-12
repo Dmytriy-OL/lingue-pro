@@ -10,6 +10,7 @@ from ...core.logger import logging
 from ...core.security import TokenType, oauth2_scheme, verify_token
 from ...core.utils.rate_limit import rate_limiter
 from ...crud.crud_rate_limit import crud_rate_limits
+from ...crud.crud_teachers import crud_teachers
 from ...crud.crud_tier import crud_tiers
 from ...crud.crud_users import crud_users
 from ...schemas.rate_limit import RateLimitRead, sanitize_path
@@ -22,21 +23,44 @@ DEFAULT_PERIOD = settings.DEFAULT_RATE_LIMIT_PERIOD
 
 
 async def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)], db: Annotated[AsyncSession, Depends(async_get_db)]
+        token: Annotated[str, Depends(oauth2_scheme)],
+        db: Annotated[AsyncSession, Depends(async_get_db)]
 ) -> dict[str, Any]:
     token_data = await verify_token(token, TokenType.ACCESS, db)
-    if token_data is None:
-        raise UnauthorizedException("User not authenticated.")
+    if not token_data:
+        raise UnauthorizedException("User not authenticated")
 
-    if "@" in token_data.username_or_email:
-        user = await crud_users.get(db=db, email=token_data.username_or_email, is_deleted=False)
+    identifier = token_data.username_or_email
+
+    if "@" in identifier:
+        user = await crud_users.get(db=db, email=identifier, is_deleted=False)
     else:
-        user = await crud_users.get(db=db, username=token_data.username_or_email, is_deleted=False)
+        user = await crud_users.get(db=db, username=identifier, is_deleted=False)
 
     if user:
-        return user
+        return {**user, "account_type": "student"}
 
-    raise UnauthorizedException("User not authenticated.")
+    if "@" in identifier:
+        teacher = await crud_teachers.get(db=db, email=identifier, is_deleted=False)
+    else:
+        teacher = await crud_teachers.get(db=db, username=identifier, is_deleted=False)
+
+    if teacher:
+        return {**teacher, "account_type": "teacher"}
+
+    raise UnauthorizedException("User or Teacher not found")
+
+
+async def get_current_teacher(current_user: Annotated[dict, Depends(get_current_user)]):
+    if current_user["account_type"] != "teacher":
+        raise ForbiddenException("For teachers only")
+    return current_user
+
+
+async def get_current_student(current_user: Annotated[dict, Depends(get_current_user)]):
+    if current_user["account_type"] != "student":
+        raise ForbiddenException("For students only")
+    return current_user
 
 
 async def get_optional_user(request: Request, db: AsyncSession = Depends(async_get_db)) -> dict | None:
@@ -73,7 +97,8 @@ async def get_current_superuser(current_user: Annotated[dict, Depends(get_curren
 
 
 async def rate_limiter_dependency(
-    request: Request, db: Annotated[AsyncSession, Depends(async_get_db)], user: dict | None = Depends(get_optional_user)
+        request: Request, db: Annotated[AsyncSession, Depends(async_get_db)],
+        user: dict | None = Depends(get_optional_user)
 ) -> None:
     if hasattr(request.app.state, "initialization_complete"):
         await request.app.state.initialization_complete.wait()

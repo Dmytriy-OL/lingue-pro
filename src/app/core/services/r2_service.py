@@ -12,21 +12,21 @@ s3 = boto3.client(
 )
 
 
-async def upload_image_to_r2(file, user_uuid: str) -> str:
-    file_key = f"avatars/{user_uuid}.jpg"
+async def upload_image_to_r2(file, user_id: str) -> str:
+    file_key = f"avatars/{user_id}.jpg"
     s3.upload_fileobj(file.file, "lingue-pro", file_key)
     return f"{settings.R2_PUBLIC_URL}/{file_key}"
 
 
-async def delete_image_from_r2(user_uuid: str):
-    file_key = f"avatars/{user_uuid}.jpg"
+async def delete_image_from_r2(user_id: str):
+    file_key = f"avatars/{user_id}.jpg"
     s3.delete_object(Bucket=settings.BUCKET_NAME, Key=file_key)
 
 
-async def upload_file_to_r2(file: UploadFile, user_uuid: str, folder: str) -> str:
+async def upload_file_to_r2(file: UploadFile, user_id: str, folder: str) -> str:
     extension = os.path.splitext(file.filename)[1]
     unique_id = uuid.uuid4()
-    file_key = f"{folder}/{user_uuid}/{unique_id}{extension}"
+    file_key = f"{folder}/{user_id}/{unique_id}{extension}"
 
     s3.upload_fileobj(
         file.file,
