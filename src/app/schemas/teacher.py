@@ -8,8 +8,8 @@ from ..core.schemas import PersistentDeletion, TimestampSchema, UUIDSchema
 
 
 class TeacherBase(BaseModel):
-    name: Annotated[str | None, Field(min_length=2, max_length=30, default=None, examples=["User Userson"])]
-    surname: Annotated[str | None, Field(min_length=2, max_length=30, default=None, examples=["Userson"])]
+    name: Annotated[str, Field(min_length=2, max_length=30, default=None, examples=["User Userson"])]
+    surname: Annotated[str, Field(min_length=2, max_length=30, default=None, examples=["Userson"])]
     email: Annotated[EmailStr, Field(examples=["user.userson@example.com"])]
 
 
@@ -33,8 +33,7 @@ class TeacherCreate(TeacherBase):
 
 class TeacherCreateInternal(TeacherBase):
     hashed_password: str
-    tier_id: int | None = None
-    registration_step: int
+    tier_id: int
 
 
 class TeacherUpdate(BaseModel):
