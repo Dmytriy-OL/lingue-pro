@@ -9,6 +9,7 @@ from jose import JWTError, jwt
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..crud.crud_teachers import crud_teachers
 from ..crud.crud_users import crud_users
 from .config import settings
 from .db.crud_token_blacklist import crud_token_blacklist
@@ -37,19 +38,27 @@ def get_password_hash(password: str) -> str:
     return hashed_password
 
 
-async def authenticate_user(username_or_email: str, password: str, db: AsyncSession) -> dict[str, Any] | Literal[False]:
+async def authenticate_user(username_or_email: str, password: str, db: AsyncSession) -> dict[str, Any] | None:
+    account = None
+    role = None
+
     if "@" in username_or_email:
-        db_user = await crud_users.get(db=db, email=username_or_email, is_deleted=False)
+        account = await crud_users.get(db=db, email=username_or_email, is_deleted=False)
+        role = "user"
+        if not account:
+            account = await crud_teachers.get(db=db, email=username_or_email, is_deleted=False)
+            role = "teacher"
     else:
-        db_user = await crud_users.get(db=db, username=username_or_email, is_deleted=False)
+        account = await crud_users.get(db=db, username=username_or_email, is_deleted=False)
+        role = "user"
+        if not account:
+            account = await crud_teachers.get(db=db, username=username_or_email, is_deleted=False)
+            role = "teacher"
 
-    if not db_user:
-        return False
+    if not account or not await verify_password(password, account["hashed_password"]):
+        return None
 
-    if not await verify_password(password, db_user["hashed_password"]):
-        return False
-
-    return db_user
+    return {**account, "role": role}
 
 
 async def create_access_token(data: dict[str, Any], expires_delta: timedelta | None = None) -> str:
