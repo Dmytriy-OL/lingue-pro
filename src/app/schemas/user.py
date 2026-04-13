@@ -101,7 +101,7 @@ class UserDeleteInternal(BaseModel):
 
     is_deleted: bool
     deleted_at: datetime
-    verification_token:str
+    verification_token: str
 
 
 class UserRestoreDeleted(BaseModel):

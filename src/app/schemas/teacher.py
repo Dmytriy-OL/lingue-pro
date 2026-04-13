@@ -33,6 +33,8 @@ class TeacherCreate(TeacherBase):
 
 class TeacherCreateInternal(TeacherBase):
     hashed_password: str
+    verification_token: str
+    token_expires_at: datetime
     tier_id: int
 
 
