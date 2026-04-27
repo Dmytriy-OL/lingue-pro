@@ -6,3 +6,19 @@ class EnglishLevel(str, Enum):
     C1 = "C1"
     C2 = "C2"
     Native = "Native"
+
+
+class LanguageLevel(str, Enum):
+    A1 = "A1"
+    A2 = "A2"
+    B1 = "B1"
+    B2 = "B2"
+    C1 = "C1"
+    C2 = "C2"
+
+
+class StudyGoal(str, Enum):
+    WORK = "work"
+    TRAVEL = "travel"
+    EXAMS = "exams"
+    HOBBY = "hobby"

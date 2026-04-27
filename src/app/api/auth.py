@@ -102,7 +102,7 @@ async def verify_email(response: Response, token: str, db: AsyncSession = Depend
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="lax",
                         max_age=max_age)
 
-    return {"access_token": access_token, "token_type": "bearer", "refresh_token": refresh_token}
+    return Token(access_token=access_token, token_type="bearer", refresh_token=refresh_token)
 
 
 @router.post("/resend-verification", response_model=MessageOut,

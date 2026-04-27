@@ -1,14 +1,124 @@
 from typing import Optional
-
 from crudadmin import CRUDAdmin
+from crudadmin.admin_interface.model_view import PasswordTransformer
 
 from ..core.config import EnvironmentOption, settings
 from ..core.db.database import async_get_db
-from .views import register_admin_views
+from ..core.security import get_password_hash
+
+# Імпорт моделей
+from ..models.user import User
+from ..models.language import Language
+from ..models.user_language import UserLanguage
+from ..models.tier import Tier
+from ..models.post import Post
+from ..models.course import Course
+from ..models.lesson import Lesson
+from ..models.exercise import Exercise
+
+# Імпорт схем
+from ..schemas.admin import (
+    PostCreateAdmin,
+    CourseAdminCreate,
+    CourseAdminUpdate,
+    LessonAdminCreate,
+    LessonAdminUpdate,
+    ExerciseAdminCreate,
+    ExerciseAdminUpdate,
+    UserAdminCreate,
+    UserAdminInternal,
+    UserAdminUpdate,
+    UserLanguageAdminCreate,
+)
+from ..schemas.language import (
+    LanguageCreate,
+    LanguageUpdate,
+    UserLanguageUpdate,
+)
+from ..schemas.tier import TierCreate, TierUpdate
+from ..schemas.post import PostUpdate
+
+
+def register_admin_views(admin: CRUDAdmin) -> None:
+    """Реєстрація моделей в інтерфейсі адміністрування."""
+
+    # Налаштування для автоматичного хешування паролів
+    password_transformer = PasswordTransformer(
+        password_field="password",
+        hashed_field="hashed_password",
+        hash_function=get_password_hash,
+        required_fields=["email"],
+    )
+
+    # 1. Користувачі
+    admin.add_view(
+        model=User,
+        create_schema=UserAdminCreate,
+        update_schema=UserAdminUpdate,
+        update_internal_schema=UserAdminInternal,
+        password_transformer=password_transformer,
+        allowed_actions={"view", "create", "update"},
+    )
+
+    # 2. Мови (Довідник)
+    admin.add_view(
+        model=Language,
+        create_schema=LanguageCreate,
+        update_schema=LanguageUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 3. Цілі навчання (Мови користувачів)
+    admin.add_view(
+        model=UserLanguage,
+        create_schema=UserLanguageAdminCreate,
+        update_schema=UserLanguageUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 4. Рівні доступу (Tiers)
+    admin.add_view(
+        model=Tier,
+        create_schema=TierCreate,
+        update_schema=TierUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 5. Пости
+    admin.add_view(
+        model=Post,
+        create_schema=PostCreateAdmin,
+        update_schema=PostUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 6. Курси
+    admin.add_view(
+        model=Course,
+        create_schema=CourseAdminCreate,
+        update_schema=CourseAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 7. Уроки
+    admin.add_view(
+        model=Lesson,
+        create_schema=LessonAdminCreate,
+        update_schema=LessonAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 8. Вправи
+    admin.add_view(
+        model=Exercise,
+        create_schema=ExerciseAdminCreate,
+        update_schema=ExerciseAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
 
 
 def create_admin_interface() -> Optional[CRUDAdmin]:
-    """Create and configure the admin interface."""
+    """Створення та конфігурація об'єкта адмінки."""
     if not settings.CRUD_ADMIN_ENABLED:
         return None
 
@@ -48,6 +158,7 @@ def create_admin_interface() -> Optional[CRUDAdmin]:
         else None,
     )
 
+    # РЕЄСТРУЄМО В'ЮШКИ ПЕРЕД ПОВЕРНЕННЯМ
     register_admin_views(admin)
 
     return admin
