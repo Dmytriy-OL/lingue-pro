@@ -1,0 +1,47 @@
+export const API_PREFIX = "/api";
+
+export const endpoints = {
+  auth: {
+    login: `${API_PREFIX}/auth/login`,
+    refresh: `${API_PREFIX}/auth/refresh`,
+    verifyEmail: `${API_PREFIX}/auth/verify-email`,
+    resendVerification: `${API_PREFIX}/auth/resend-verification`,
+    forgotPassword: `${API_PREFIX}/auth/forgot-password`,
+    forgotPasswordVerify: `${API_PREFIX}/auth/forgot-password-verify`,
+    createdPassword: `${API_PREFIX}/auth/created-password`,
+    logout: `${API_PREFIX}/logout`,
+  },
+  register: {
+    user: `${API_PREFIX}/user`,
+    teacher: `${API_PREFIX}/teacher`,
+  },
+  users: {
+    list: `${API_PREFIX}/users`,
+    me: `${API_PREFIX}/users/me`,
+    byId: (id: number | string) => `${API_PREFIX}/users/${id}`,
+  },
+  teachers: {
+    list: `${API_PREFIX}/teachers`,
+    byId: (id: number | string) => `${API_PREFIX}/teachers/${id}`,
+  },
+  courses: {
+    list: `${API_PREFIX}/courses`,
+    byId: (id: number | string) => `${API_PREFIX}/courses/${id}`,
+  },
+  posts: {
+    list: `${API_PREFIX}/posts`,
+    byId: (id: number | string) => `${API_PREFIX}/posts/${id}`,
+  },
+  tiers: {
+    list: `${API_PREFIX}/tiers`,
+    byId: (id: number | string) => `${API_PREFIX}/tiers/${id}`,
+  },
+  tasks: {
+    list: `${API_PREFIX}/tasks`,
+    byId: (id: string) => `${API_PREFIX}/tasks/${id}`,
+  },
+  rateLimits: {
+    list: `${API_PREFIX}/rate_limits`,
+  },
+  health: `${API_PREFIX}/health`,
+} as const;
