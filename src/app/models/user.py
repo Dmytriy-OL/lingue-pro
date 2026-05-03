@@ -1,11 +1,15 @@
 from datetime import UTC, datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 import uuid as uuid_pkg
 from uuid6 import uuid7
 from sqlalchemy import DateTime, ForeignKey, String, Boolean
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
 from ..core.db.database import Base
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+if TYPE_CHECKING:
+    from .course_enrollment import CourseEnrollment
+    from .user_language import UserLanguage
 
 
 class User(Base):
@@ -32,6 +36,16 @@ class User(Base):
 
     tier_id: Mapped[Optional[int]] = mapped_column(ForeignKey("tier.id"), index=True, default=None)
 
+    languages: Mapped[list["UserLanguage"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False
+    )
+    course_enrollments: Mapped[list["CourseEnrollment"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default_factory=lambda: datetime.now(UTC)

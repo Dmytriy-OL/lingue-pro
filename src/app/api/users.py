@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..api.deps.dependencies import get_current_superuser, get_current_user
 from ..core.config import settings
 from ..core.db.database import async_get_db
+from ..core.db.enams import LanguageLevel, StudyGoal
 from ..core.exceptions.http_exceptions import ForbiddenException, NotFoundException, \
     BadRequestException
 from ..core.schemas import MessageOut
@@ -16,7 +17,9 @@ from ..core.services.r2_service import upload_image_to_r2, delete_image_from_r2
 from ..crud.crud_rate_limit import crud_rate_limits
 from ..crud.crud_teachers import crud_teachers
 from ..crud.crud_tier import crud_tiers
+from ..crud.crud_user_languages import crud_user_languages
 from ..crud.crud_users import crud_users
+from ..schemas.language import UserLanguageCreate, UserLanguageCreateInternal, UserLanguageUpdate
 from ..schemas.teacher import TeacherRead
 from ..schemas.tier import TierRead
 from ..schemas.user import UserRead, UserTierUpdate, UserUpdate, UserPasswordUpdate, UserDelete, UserDeleteInternal
@@ -141,6 +144,63 @@ async def erase_current_user(
     await blacklist_token(token=token, db=db)
     return {"message": "Account successfully deleted"}
 
+
+# ------------- Choice of language and activities -------------
+@router.post("/languages/wizard/start", response_model=MessageOut)
+async def start_language_wizard(
+        form_data: UserLanguageCreate,
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+):
+    if current_user["account_type"] != "student":
+        raise ForbiddenException("Only students can set study goals")
+
+    existing = await crud_user_languages.get(
+        db, user_id=current_user["id"], language_id=form_data.language_id
+    )
+
+    if existing:
+        return {"message": "Draft already exists"}
+
+    new_draft = UserLanguageCreateInternal(
+        user_id=current_user["id"],
+        language_id=form_data.language_id,
+        level=LanguageLevel.A1,
+        study_goal=StudyGoal.HOBBY,
+        preferred_hours_per_week=2
+    )
+    await crud_user_languages.create(db=db, object=new_draft)
+    return {"message": "Step 1 complete: Language selected"}
+
+
+@router.patch("/languages/wizard/{language_id}", response_model=MessageOut)
+async def update_language_wizard_step(
+        language_id: int,
+        update_data: UserLanguageUpdate,
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+):
+    if current_user["account_type"] != "student":
+        raise ForbiddenException("Only students can set study goals")
+
+    db_obj = await crud_user_languages.get(
+        db,
+        user_id=current_user["id"],
+        language_id=language_id,
+    )
+
+    if not db_obj:
+        raise NotFoundException("Language setup session not found")
+
+    updated_data = update_data.model_dump(exclude_unset=True)
+    await crud_user_languages.update(
+        db=db,
+        object=updated_data,
+        user_id=current_user["id"],
+        language_id=language_id,
+    )
+
+    return {"message": "Step updated successfully"}
 
 # ------------- admin panel -------------
 @router.get("/user/{username}/tier")
