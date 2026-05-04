@@ -28,7 +28,7 @@ class SoftDeleteMixin:
 
 
 class NamedEntityMixin:
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True, init=False)
     iso_code: Mapped[str] = mapped_column(String(2), unique=True, index=True)
     name_en: Mapped[str] = mapped_column(String(30))
     name_uk: Mapped[str] = mapped_column(String(30))

@@ -1,11 +1,17 @@
 from datetime import UTC, datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.db.database import Base
 from .enums import ContentType
+
+if TYPE_CHECKING:
+    from .course import Course
+    from .course_unit import CourseUnit
+    from .exercise import Exercise
+    from .lesson_progress import LessonProgress
 
 
 class Lesson(Base):
@@ -18,6 +24,7 @@ class Lesson(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(120))
     objective: Mapped[str] = mapped_column(Text)
+    unit_id: Mapped[Optional[int]] = mapped_column(ForeignKey("course_units.id", ondelete="SET NULL"), index=True, default=None)
     theory_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
     content_type: Mapped[ContentType] = mapped_column(
         SAEnum(ContentType, name="lesson_content_type_enum"),
@@ -31,10 +38,16 @@ class Lesson(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default_factory=lambda: datetime.now(UTC))
 
     course: Mapped["Course"] = relationship(back_populates="lessons", init=False)
+    unit: Mapped[Optional["CourseUnit"]] = relationship(back_populates="lessons", init=False)
     exercises: Mapped[list["Exercise"]] = relationship(
         back_populates="lesson",
         cascade="all, delete-orphan",
         order_by="Exercise.position",
+        init=False,
+    )
+    progress_entries: Mapped[list["LessonProgress"]] = relationship(
+        back_populates="lesson",
+        cascade="all, delete-orphan",
         init=False,
     )
 

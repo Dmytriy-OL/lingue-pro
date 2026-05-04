@@ -1,11 +1,15 @@
 from datetime import UTC, datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.db.database import Base
 from .enums import ContentType, ExerciseType
+
+if TYPE_CHECKING:
+    from .exercise_attempt import ExerciseAttempt
+    from .lesson import Lesson
 
 
 class Exercise(Base):
@@ -34,6 +38,11 @@ class Exercise(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default_factory=lambda: datetime.now(UTC))
 
     lesson: Mapped["Lesson"] = relationship(back_populates="exercises", init=False)
+    attempts: Mapped[list["ExerciseAttempt"]] = relationship(
+        back_populates="exercise",
+        cascade="all, delete-orphan",
+        init=False,
+    )
 
     def __str__(self) -> str:
         return f"{self.exercise_type.value}: {self.title}"

@@ -149,7 +149,7 @@ class CRUDAdminSettings(BaseSettings):
     CRUD_ADMIN_SESSION_TIMEOUT: int = 1440
     SESSION_SECURE_COOKIES: bool = True
 
-    CRUD_ADMIN_TRACK_EVENTS: bool = True
+    CRUD_ADMIN_TRACK_EVENTS: bool = False
     CRUD_ADMIN_TRACK_SESSIONS: bool = True
 
     CRUD_ADMIN_REDIS_ENABLED: bool = False

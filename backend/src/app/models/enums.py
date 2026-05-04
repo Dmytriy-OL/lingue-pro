@@ -27,3 +27,9 @@ class EnrollmentStatus(str, Enum):
     ENROLLED = "enrolled"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
+
+
+class LessonProgressStatus(str, Enum):
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"

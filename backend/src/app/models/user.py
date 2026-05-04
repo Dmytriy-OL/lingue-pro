@@ -9,6 +9,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
     from .course_enrollment import CourseEnrollment
+    from .exercise_attempt import ExerciseAttempt
+    from .lesson_progress import LessonProgress
     from .user_language import UserLanguage
     from .streak import Streak
 
@@ -43,6 +45,16 @@ class User(Base):
         init=False
     )
     course_enrollments: Mapped[list["CourseEnrollment"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False,
+    )
+    lesson_progress: Mapped[list["LessonProgress"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False,
+    )
+    exercise_attempts: Mapped[list["ExerciseAttempt"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         init=False,
