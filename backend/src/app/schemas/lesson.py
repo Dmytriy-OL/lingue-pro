@@ -26,12 +26,14 @@ class LessonCreate(LessonBase):
 
 class LessonCreateInternal(LessonBase):
     course_id: Annotated[int, Field(gt=0)]
+    unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
 
 
 class LessonUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     course_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     objective: Annotated[str | None, Field(default=None, min_length=1)] = None
     theory_text: str | None = None
@@ -50,6 +52,7 @@ class LessonUpdateInternal(LessonUpdate):
 class LessonRead(LessonBase, TimestampSchema):
     id: int
     course_id: Annotated[int, Field(gt=0)]
+    unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
     model_config = ConfigDict(from_attributes=True)
 
 
