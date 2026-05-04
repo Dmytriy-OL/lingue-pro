@@ -7,7 +7,7 @@ from typing import Optional
 class Education(Base):
     __tablename__ = "educations"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True, init=False)
     teacher_id: Mapped[int] = mapped_column(ForeignKey("teachers.id", ondelete="CASCADE"), index=True)
 
     university: Mapped[str] = mapped_column(String(255))

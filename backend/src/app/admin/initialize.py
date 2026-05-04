@@ -1,10 +1,12 @@
 from typing import Optional
+
 from crudadmin import CRUDAdmin
 from crudadmin.admin_interface.model_view import PasswordTransformer
 
 from ..core.config import EnvironmentOption, settings
 from ..core.db.database import async_get_db
 from ..core.security import get_password_hash
+from .crudadmin_patches import disable_crudadmin_model_event_logging
 
 # Імпорт моделей
 from ..models.user import User
@@ -13,18 +15,27 @@ from ..models.user_language import UserLanguage
 from ..models.tier import Tier
 from ..models.post import Post
 from ..models.course import Course
+from ..models.course_unit import CourseUnit
 from ..models.lesson import Lesson
 from ..models.exercise import Exercise
+from ..models.lesson_progress import LessonProgress
+from ..models.exercise_attempt import ExerciseAttempt
 
 # Імпорт схем
 from ..schemas.admin import (
     PostCreateAdmin,
     CourseAdminCreate,
     CourseAdminUpdate,
+    CourseUnitAdminCreate,
+    CourseUnitAdminUpdate,
     LessonAdminCreate,
     LessonAdminUpdate,
     ExerciseAdminCreate,
     ExerciseAdminUpdate,
+    ExerciseAttemptAdminCreate,
+    ExerciseAttemptAdminUpdate,
+    LessonProgressAdminCreate,
+    LessonProgressAdminUpdate,
     UserAdminCreate,
     UserAdminInternal,
     UserAdminUpdate,
@@ -41,6 +52,7 @@ from ..schemas.post import PostUpdate
 
 def register_admin_views(admin: CRUDAdmin) -> None:
     """Реєстрація моделей в інтерфейсі адміністрування."""
+    disable_crudadmin_model_event_logging()
 
     # Налаштування для автоматичного хешування паролів
     password_transformer = PasswordTransformer(
@@ -100,7 +112,15 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 7. Уроки
+    # 7. Модулі курсів
+    admin.add_view(
+        model=CourseUnit,
+        create_schema=CourseUnitAdminCreate,
+        update_schema=CourseUnitAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 8. Уроки
     admin.add_view(
         model=Lesson,
         create_schema=LessonAdminCreate,
@@ -108,11 +128,27 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 8. Вправи
+    # 9. Вправи
     admin.add_view(
         model=Exercise,
         create_schema=ExerciseAdminCreate,
         update_schema=ExerciseAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 10. Прогрес уроків
+    admin.add_view(
+        model=LessonProgress,
+        create_schema=LessonProgressAdminCreate,
+        update_schema=LessonProgressAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # 11. Спроби вправ
+    admin.add_view(
+        model=ExerciseAttempt,
+        create_schema=ExerciseAttemptAdminCreate,
+        update_schema=ExerciseAttemptAdminUpdate,
         allowed_actions={"view", "create", "update", "delete"},
     )
 
@@ -158,7 +194,6 @@ def create_admin_interface() -> Optional[CRUDAdmin]:
         else None,
     )
 
-    # РЕЄСТРУЄМО В'ЮШКИ ПЕРЕД ПОВЕРНЕННЯМ
     register_admin_views(admin)
 
     return admin

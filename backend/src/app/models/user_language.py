@@ -1,15 +1,12 @@
-from sqlalchemy.orm import Mapped, relationship
-from sqlalchemy import DateTime, ForeignKey, String
-from ..core.db.database import Base
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from .associations import teacher_language
-from ..core.db.models import NamedEntityMixin
-import enum
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Enum
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
-from typing import Optional
 from datetime import UTC, datetime
+from typing import Optional
+
+from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql import func
+
+from ..core.db.database import Base
+from ..core.db.enams import LanguageLevel
 
 
 class UserLanguage(Base):
@@ -18,7 +15,7 @@ class UserLanguage(Base):
     # 1. Поля БЕЗ дефолтів (спочатку)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
     language_id: Mapped[int] = mapped_column(ForeignKey("languages.id", ondelete="CASCADE"), primary_key=True)
-    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    level: Mapped[LanguageLevel] = mapped_column(SAEnum(LanguageLevel, name="user_language_level_enum"))
 
     # 2. Поля З дефолтами (потім)
     study_goal: Mapped[Optional[str]] = mapped_column(String, nullable=True, default=None)

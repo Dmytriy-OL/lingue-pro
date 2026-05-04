@@ -10,6 +10,7 @@ from .enums import CourseStatus
 
 if TYPE_CHECKING:
     from .course_enrollment import CourseEnrollment
+    from .course_unit import CourseUnit
     from .language import Language
     from .lesson import Lesson
 
@@ -38,6 +39,12 @@ class Course(Base):
     )
 
     language: Mapped["Language"] = relationship(init=False)
+    units: Mapped[list["CourseUnit"]] = relationship(
+        back_populates="course",
+        cascade="all, delete-orphan",
+        order_by="CourseUnit.position",
+        init=False,
+    )
     lessons: Mapped[list["Lesson"]] = relationship(
         back_populates="course",
         cascade="all, delete-orphan",
