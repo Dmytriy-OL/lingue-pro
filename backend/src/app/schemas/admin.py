@@ -3,7 +3,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from ..core.db.enams import LanguageLevel, StudyGoal
-from ..models.enums import ContentType, CourseStatus, ExerciseType
+from ..models.enums import ContentType, CourseStatus, ExerciseType, LessonProgressStatus
 
 
 class UserAdminCreate(BaseModel):
@@ -92,6 +92,7 @@ class LessonAdminCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     course_id: Annotated[int, Field(gt=0)]
+    unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
     title: Annotated[str, Field(min_length=2, max_length=120)]
     objective: Annotated[str, Field(min_length=1)]
     theory_text: str | None = None
@@ -107,6 +108,7 @@ class LessonAdminUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     course_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     objective: Annotated[str | None, Field(default=None, min_length=1)] = None
     theory_text: str | None = None
@@ -152,3 +154,61 @@ class ExerciseAdminUpdate(BaseModel):
     time_limit_seconds: Annotated[int | None, Field(default=None, ge=1, le=7200)] = None
     points: Annotated[int | None, Field(default=None, ge=0, le=1000)] = None
     position: Annotated[int | None, Field(default=None, ge=1, le=10000)] = None
+
+
+class CourseUnitAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    course_id: Annotated[int, Field(gt=0)]
+    title: Annotated[str, Field(min_length=2, max_length=120)]
+    description: str | None = None
+    position: Annotated[int, Field(ge=1, le=10000)] = 1
+
+
+class CourseUnitAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    course_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
+    description: str | None = None
+    position: Annotated[int | None, Field(default=None, ge=1, le=10000)] = None
+
+
+class LessonProgressAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int, Field(gt=0)]
+    lesson_id: Annotated[int, Field(gt=0)]
+    status: LessonProgressStatus = LessonProgressStatus.NOT_STARTED
+    score: Annotated[int, Field(ge=0, le=100)] = 0
+
+
+class LessonProgressAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    lesson_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    status: LessonProgressStatus | None = None
+    score: Annotated[int | None, Field(default=None, ge=0, le=100)] = None
+
+
+class ExerciseAttemptAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int, Field(gt=0)]
+    exercise_id: Annotated[int, Field(gt=0)]
+    answer: str | None = None
+    is_correct: bool | None = None
+    score: Annotated[int, Field(ge=0, le=1000)] = 0
+    time_spent_seconds: Annotated[int | None, Field(default=None, ge=0, le=86400)] = None
+
+
+class ExerciseAttemptAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    exercise_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    answer: str | None = None
+    is_correct: bool | None = None
+    score: Annotated[int | None, Field(default=None, ge=0, le=1000)] = None
+    time_spent_seconds: Annotated[int | None, Field(default=None, ge=0, le=86400)] = None
