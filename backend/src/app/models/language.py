@@ -18,4 +18,4 @@ class Language(Base, NamedEntityMixin):
     )
 
     def __str__(self):
-        return self.name
+        return f"{self.id} — {self.name_uk} / {self.name_en} ({self.iso_code})"
