@@ -25,14 +25,19 @@ class Lesson(Base):
     title: Mapped[str] = mapped_column(String(120))
     objective: Mapped[str] = mapped_column(Text)
     unit_id: Mapped[Optional[int]] = mapped_column(ForeignKey("course_units.id", ondelete="SET NULL"), index=True, default=None)
+    summary: Mapped[Optional[str]] = mapped_column(String(500), nullable=True, default=None)
     theory_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
+    rules_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
+    examples_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
     content_type: Mapped[ContentType] = mapped_column(
         SAEnum(ContentType, name="lesson_content_type_enum"),
         default=ContentType.MIXED,
     )
+    image_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True, default=None)
     video_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True, default=None)
     audio_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True, default=None)
     transcript: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
+    materials_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
     position: Mapped[int] = mapped_column(Integer, default=1)
     xp_reward: Mapped[int] = mapped_column(Integer, default=30)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default_factory=lambda: datetime.now(UTC))
