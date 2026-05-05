@@ -1,18 +1,74 @@
 export interface Course {
   id: number;
+  language_id: number;
   title: string;
-  description?: string | null;
-  teacher_id?: number | null;
-  language_id?: number | null;
-  price?: number | null;
+  description: string;
+  level: string;
+  study_goal: string;
+  status: string;
+  estimated_hours: number;
+  price: number;
+  is_premium: boolean;
   created_at?: string;
+  updated_at?: string;
+}
+
+export interface ExercisePreview {
+  id: number;
+  title: string;
+  prompt: string;
+  exercise_type: string;
+  content_type: string;
+  points: number;
+  position: number;
+}
+
+export interface LessonPreview {
+  id: number;
+  course_id: number;
+  unit_id?: number | null;
+  title: string;
+  objective: string;
+  summary?: string | null;
+  theory_text?: string | null;
+  rules_text?: string | null;
+  examples_text?: string | null;
+  content_type: string;
+  image_url?: string | null;
+  video_url?: string | null;
+  audio_url?: string | null;
+  transcript?: string | null;
+  materials_json?: string | null;
+  position: number;
+  xp_reward: number;
+  exercises?: ExercisePreview[];
+}
+
+export interface CourseDetails extends Course {
+  lessons: LessonPreview[];
+}
+
+export interface CourseCatalogParams {
+  page?: number;
+  items_per_page?: number;
+  language_id?: number;
+  level?: string;
+  study_goal?: string;
+  is_premium?: boolean;
+  title_contains?: string;
+  sort_by?: "newest" | "price_asc" | "price_desc" | "popular";
 }
 
 export interface CourseCreate {
+  language_id: number;
   title: string;
-  description?: string | null;
-  language_id?: number | null;
-  price?: number | null;
+  description: string;
+  level: string;
+  study_goal: string;
+  status?: string;
+  estimated_hours?: number;
+  price?: number;
+  is_premium?: boolean;
 }
 
 export type CourseUpdate = Partial<CourseCreate>;
