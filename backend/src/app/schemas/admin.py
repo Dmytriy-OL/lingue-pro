@@ -63,7 +63,15 @@ class PostCreateAdmin(BaseModel):
 class CourseAdminCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    language_id: Annotated[int, Field(gt=0)]
+    language_id: Annotated[
+        int,
+        Field(
+            gt=0,
+            title="Language",
+            description="ID мови з розділу Languages. У списку Languages мова показана як: id — українська / English (ISO).",
+            examples=[1],
+        ),
+    ]
     title: Annotated[str, Field(min_length=2, max_length=120)]
     description: Annotated[str, Field(min_length=1)]
     level: LanguageLevel
@@ -77,7 +85,16 @@ class CourseAdminCreate(BaseModel):
 class CourseAdminUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    language_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    language_id: Annotated[
+        int | None,
+        Field(
+            default=None,
+            gt=0,
+            title="Language",
+            description="ID мови з розділу Languages. У списку Languages мова показана як: id — українська / English (ISO).",
+            examples=[1],
+        ),
+    ] = None
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     description: Annotated[str | None, Field(default=None, min_length=1)] = None
     level: LanguageLevel | None = None
@@ -95,11 +112,16 @@ class LessonAdminCreate(BaseModel):
     unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
     title: Annotated[str, Field(min_length=2, max_length=120)]
     objective: Annotated[str, Field(min_length=1)]
+    summary: Annotated[str | None, Field(default=None, max_length=500)] = None
     theory_text: str | None = None
+    rules_text: str | None = None
+    examples_text: str | None = None
     content_type: ContentType = ContentType.MIXED
+    image_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     video_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     audio_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     transcript: str | None = None
+    materials_json: str | None = None
     position: Annotated[int, Field(ge=1, le=10000)] = 1
     xp_reward: Annotated[int, Field(ge=0, le=1000)] = 30
 
@@ -111,11 +133,16 @@ class LessonAdminUpdate(BaseModel):
     unit_id: Annotated[int | None, Field(default=None, gt=0)] = None
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     objective: Annotated[str | None, Field(default=None, min_length=1)] = None
+    summary: Annotated[str | None, Field(default=None, max_length=500)] = None
     theory_text: str | None = None
+    rules_text: str | None = None
+    examples_text: str | None = None
     content_type: ContentType | None = None
+    image_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     video_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     audio_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     transcript: str | None = None
+    materials_json: str | None = None
     position: Annotated[int | None, Field(default=None, ge=1, le=10000)] = None
     xp_reward: Annotated[int | None, Field(default=None, ge=0, le=1000)] = None
 
@@ -159,7 +186,15 @@ class ExerciseAdminUpdate(BaseModel):
 class CourseUnitAdminCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    course_id: Annotated[int, Field(gt=0)]
+    course_id: Annotated[
+        int,
+        Field(
+            gt=0,
+            title="Course ID",
+            description="ID курсу з розділу Course.",
+            examples=[1],
+        ),
+    ]
     title: Annotated[str, Field(min_length=2, max_length=120)]
     description: str | None = None
     position: Annotated[int, Field(ge=1, le=10000)] = 1

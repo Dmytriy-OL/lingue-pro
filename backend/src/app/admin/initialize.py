@@ -9,33 +9,33 @@ from ..core.security import get_password_hash
 from .crudadmin_patches import disable_crudadmin_model_event_logging
 
 # Імпорт моделей
-from ..models.user import User
-from ..models.language import Language
-from ..models.user_language import UserLanguage
-from ..models.tier import Tier
-from ..models.post import Post
 from ..models.course import Course
 from ..models.course_unit import CourseUnit
-from ..models.lesson import Lesson
 from ..models.exercise import Exercise
-from ..models.lesson_progress import LessonProgress
 from ..models.exercise_attempt import ExerciseAttempt
+from ..models.language import Language
+from ..models.lesson import Lesson
+from ..models.lesson_progress import LessonProgress
+from ..models.post import Post
+from ..models.tier import Tier
+from ..models.user import User
+from ..models.user_language import UserLanguage
 
 # Імпорт схем
 from ..schemas.admin import (
-    PostCreateAdmin,
     CourseAdminCreate,
     CourseAdminUpdate,
     CourseUnitAdminCreate,
     CourseUnitAdminUpdate,
-    LessonAdminCreate,
-    LessonAdminUpdate,
     ExerciseAdminCreate,
     ExerciseAdminUpdate,
     ExerciseAttemptAdminCreate,
     ExerciseAttemptAdminUpdate,
+    LessonAdminCreate,
+    LessonAdminUpdate,
     LessonProgressAdminCreate,
     LessonProgressAdminUpdate,
+    PostCreateAdmin,
     UserAdminCreate,
     UserAdminInternal,
     UserAdminUpdate,
@@ -62,7 +62,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         required_fields=["email"],
     )
 
-    # 1. Користувачі
+    # Користувачі та підписки
     admin.add_view(
         model=User,
         create_schema=UserAdminCreate,
@@ -72,15 +72,6 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update"},
     )
 
-    # 2. Мови (Довідник)
-    admin.add_view(
-        model=Language,
-        create_schema=LanguageCreate,
-        update_schema=LanguageUpdate,
-        allowed_actions={"view", "create", "update", "delete"},
-    )
-
-    # 3. Цілі навчання (Мови користувачів)
     admin.add_view(
         model=UserLanguage,
         create_schema=UserLanguageAdminCreate,
@@ -88,7 +79,6 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 4. Рівні доступу (Tiers)
     admin.add_view(
         model=Tier,
         create_schema=TierCreate,
@@ -96,15 +86,15 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 5. Пости
+    # Довідники
     admin.add_view(
-        model=Post,
-        create_schema=PostCreateAdmin,
-        update_schema=PostUpdate,
+        model=Language,
+        create_schema=LanguageCreate,
+        update_schema=LanguageUpdate,
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 6. Курси
+    # Курси та навчальний контент
     admin.add_view(
         model=Course,
         create_schema=CourseAdminCreate,
@@ -112,7 +102,6 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 7. Модулі курсів
     admin.add_view(
         model=CourseUnit,
         create_schema=CourseUnitAdminCreate,
@@ -120,7 +109,6 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 8. Уроки
     admin.add_view(
         model=Lesson,
         create_schema=LessonAdminCreate,
@@ -128,7 +116,6 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 9. Вправи
     admin.add_view(
         model=Exercise,
         create_schema=ExerciseAdminCreate,
@@ -136,7 +123,15 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 10. Прогрес уроків
+    # Контент спільноти
+    admin.add_view(
+        model=Post,
+        create_schema=PostCreateAdmin,
+        update_schema=PostUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # Активність і прогрес
     admin.add_view(
         model=LessonProgress,
         create_schema=LessonProgressAdminCreate,
@@ -144,7 +139,6 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # 11. Спроби вправ
     admin.add_view(
         model=ExerciseAttempt,
         create_schema=ExerciseAttemptAdminCreate,

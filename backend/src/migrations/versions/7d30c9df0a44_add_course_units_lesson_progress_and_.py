@@ -9,6 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
@@ -23,10 +24,13 @@ def upgrade() -> None:
     op.add_column('lessons', sa.Column('unit_id', sa.Integer(), nullable=True))
     op.create_index(op.f('ix_lessons_unit_id'), 'lessons', ['unit_id'], unique=False)
     op.create_foreign_key(None, 'lessons', 'course_units', ['unit_id'], ['id'], ondelete='SET NULL')
+    user_language_level_enum = postgresql.ENUM('A1', 'A2', 'B1', 'B2', 'C1', 'C2', name='user_language_level_enum')
+    user_language_level_enum.create(op.get_bind(), checkfirst=True)
     op.alter_column('user_languages', 'level',
                existing_type=sa.VARCHAR(length=20),
-               type_=sa.Enum('A1', 'A2', 'B1', 'B2', 'C1', 'C2', name='user_language_level_enum'),
-               existing_nullable=False)
+               type_=user_language_level_enum,
+               existing_nullable=False,
+               postgresql_using='level::user_language_level_enum')
     # ### end Alembic commands ###
 
 
@@ -35,7 +39,10 @@ def downgrade() -> None:
     op.alter_column('user_languages', 'level',
                existing_type=sa.Enum('A1', 'A2', 'B1', 'B2', 'C1', 'C2', name='user_language_level_enum'),
                type_=sa.VARCHAR(length=20),
-               existing_nullable=False)
+               existing_nullable=False,
+               postgresql_using='level::varchar')
+    user_language_level_enum = postgresql.ENUM('A1', 'A2', 'B1', 'B2', 'C1', 'C2', name='user_language_level_enum')
+    user_language_level_enum.drop(op.get_bind(), checkfirst=True)
     op.drop_constraint(None, 'lessons', type_='foreignkey')
     op.drop_index(op.f('ix_lessons_unit_id'), table_name='lessons')
     op.drop_column('lessons', 'unit_id')
