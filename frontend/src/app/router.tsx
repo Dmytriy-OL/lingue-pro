@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
 import { RootLayout } from "@/app/layouts/RootLayout";
 import { AuthLayout } from "@/app/layouts/AuthLayout";
