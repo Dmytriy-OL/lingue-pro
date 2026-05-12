@@ -1,14 +1,34 @@
+export interface CourseCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  created_at?: string;
+  updated_at?: string | null;
+}
+
+export interface CourseLearningOutcome {
+  id: number;
+  course_id: number;
+  title: string;
+  description?: string | null;
+  position: number;
+}
+
 export interface Course {
   id: number;
   language_id: number;
   title: string;
   description: string;
+  image_url?: string | null;
   level: string;
   study_goal: string;
   status: string;
   estimated_hours: number;
+  difficulty_score: number;
   price: number;
   is_premium: boolean;
+  categories?: CourseCategory[];
   created_at?: string;
   updated_at?: string;
 }
@@ -46,12 +66,24 @@ export interface LessonPreview {
 
 export interface CourseDetails extends Course {
   lessons: LessonPreview[];
+  units?: CourseUnitPreview[];
+  learning_outcomes?: CourseLearningOutcome[];
+}
+
+export interface CourseUnitPreview {
+  id: number;
+  course_id: number;
+  title: string;
+  description?: string | null;
+  position: number;
+  lessons: LessonPreview[];
 }
 
 export interface CourseCatalogParams {
   page?: number;
   items_per_page?: number;
   language_id?: number;
+  category_id?: number;
   level?: string;
   study_goal?: string;
   is_premium?: boolean;
