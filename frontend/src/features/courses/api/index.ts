@@ -8,6 +8,7 @@ import type { PaginationParams } from "@/shared/types/common";
 import type {
   Course,
   CourseCatalogParams,
+  CourseCategory,
   CourseCreate,
   CourseDetails,
   CourseUpdate,
@@ -19,6 +20,7 @@ export const coursesQueryKeys = {
     [...coursesQueryKeys.all, "list", params] as const,
   catalog: (params?: CourseCatalogParams) =>
     [...coursesQueryKeys.all, "catalog", params] as const,
+  categories: () => [...coursesQueryKeys.all, "categories"] as const,
   detail: (id: number | string) => [...coursesQueryKeys.all, "detail", id] as const,
 };
 
@@ -57,6 +59,16 @@ export function useCoursesCatalog(params?: CourseCatalogParams) {
   });
 }
 
+export function useCourseCategories() {
+  return useQuery<CourseCategory[], ApiError>({
+    queryKey: coursesQueryKeys.categories(),
+    queryFn: async () => {
+      const { data } = await http.get<CourseCategory[]>(endpoints.courses.categories);
+      return data;
+    },
+  });
+}
+
 export function useEnrollCourse() {
   const qc = useQueryClient();
 
@@ -90,6 +102,31 @@ export function useUpdateCourse(id: number | string) {
   return useMutation<Course, ApiError, CourseUpdate>({
     mutationFn: async (payload) => {
       const { data } = await http.patch<Course>(endpoints.courses.byId(id), payload);
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: coursesQueryKeys.all });
+      qc.invalidateQueries({ queryKey: coursesQueryKeys.detail(id) });
+    },
+  });
+}
+
+export function useUploadCourseImage(id: number | string) {
+  const qc = useQueryClient();
+
+  return useMutation<{ message: string; image_url: string }, ApiError, File>({
+    mutationFn: async (file) => {
+      const formData = new FormData();
+      formData.append("image", file);
+      const { data } = await http.post<{ message: string; image_url: string }>(
+        endpoints.courses.image(id),
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        },
+      );
       return data;
     },
     onSuccess: () => {
