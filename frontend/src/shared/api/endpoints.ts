@@ -27,8 +27,10 @@ export const endpoints = {
   courses: {
     list: `${API_PREFIX}/courses`,
     catalog: `${API_PREFIX}/courses/catalog`,
+    categories: `${API_PREFIX}/courses/categories`,
     byId: (id: number | string) => `${API_PREFIX}/courses/${id}`,
     details: (id: number | string) => `${API_PREFIX}/courses/${id}/details`,
+    image: (id: number | string) => `${API_PREFIX}/courses/${id}/image`,
     enroll: (id: number | string) => `${API_PREFIX}/courses/${id}/enroll`,
   },
   posts: {
