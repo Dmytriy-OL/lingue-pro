@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
     from .course_enrollment import CourseEnrollment
+    from .course_favorite import CourseFavorite
     from .exercise_attempt import ExerciseAttempt
     from .lesson_progress import LessonProgress
     from .user_language import UserLanguage
@@ -45,6 +46,11 @@ class User(Base):
         init=False
     )
     course_enrollments: Mapped[list["CourseEnrollment"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False,
+    )
+    course_favorites: Mapped[list["CourseFavorite"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
         init=False,
