@@ -10,6 +10,10 @@ from .crudadmin_patches import disable_crudadmin_model_event_logging
 
 # Імпорт моделей
 from ..models.course import Course
+from ..models.course_category import CourseCategory
+from ..models.course_category_link import CourseCategoryLink
+from ..models.course_favorite import CourseFavorite
+from ..models.course_learning_outcome import CourseLearningOutcome
 from ..models.course_unit import CourseUnit
 from ..models.exercise import Exercise
 from ..models.exercise_attempt import ExerciseAttempt
@@ -25,6 +29,14 @@ from ..models.user_language import UserLanguage
 from ..schemas.admin import (
     CourseAdminCreate,
     CourseAdminUpdate,
+    CourseCategoryAdminCreate,
+    CourseCategoryAdminUpdate,
+    CourseCategoryLinkAdminCreate,
+    CourseCategoryLinkAdminUpdate,
+    CourseFavoriteAdminCreate,
+    CourseFavoriteAdminUpdate,
+    CourseLearningOutcomeAdminCreate,
+    CourseLearningOutcomeAdminUpdate,
     CourseUnitAdminCreate,
     CourseUnitAdminUpdate,
     ExerciseAdminCreate,
@@ -103,6 +115,20 @@ def register_admin_views(admin: CRUDAdmin) -> None:
     )
 
     admin.add_view(
+        model=CourseCategory,
+        create_schema=CourseCategoryAdminCreate,
+        update_schema=CourseCategoryAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    admin.add_view(
+        model=CourseCategoryLink,
+        create_schema=CourseCategoryLinkAdminCreate,
+        update_schema=CourseCategoryLinkAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    admin.add_view(
         model=CourseUnit,
         create_schema=CourseUnitAdminCreate,
         update_schema=CourseUnitAdminUpdate,
@@ -121,6 +147,20 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         create_schema=ExerciseAdminCreate,
         update_schema=ExerciseAdminUpdate,
         allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    admin.add_view(
+        model=CourseLearningOutcome,
+        create_schema=CourseLearningOutcomeAdminCreate,
+        update_schema=CourseLearningOutcomeAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    admin.add_view(
+        model=CourseFavorite,
+        create_schema=CourseFavoriteAdminCreate,
+        update_schema=CourseFavoriteAdminUpdate,
+        allowed_actions={"view", "create", "delete"},
     )
 
     # Контент спільноти
