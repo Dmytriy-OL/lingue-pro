@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/shared/components/PageHeader";
-import { useCoursesCatalog } from "@/features/courses/api";
+import { useCourseCategories, useCoursesCatalog } from "@/features/courses/api";
 import type { Course, CourseCatalogParams } from "@/features/courses/types";
 
 const formatter = new Intl.NumberFormat("uk-UA", {
@@ -41,6 +41,7 @@ export function CoursesListPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [level, setLevel] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [studyGoal, setStudyGoal] = useState("");
   const [access, setAccess] = useState("");
   const [sortBy, setSortBy] = useState<NonNullable<CourseCatalogParams["sort_by"]>>("newest");
@@ -61,21 +62,24 @@ export function CoursesListPage() {
     };
 
     if (debouncedSearch) nextParams.title_contains = debouncedSearch;
+    if (categoryId) nextParams.category_id = Number(categoryId);
     if (level) nextParams.level = level;
     if (studyGoal) nextParams.study_goal = studyGoal;
     if (access === "free") nextParams.is_premium = false;
     if (access === "premium") nextParams.is_premium = true;
 
     return nextParams;
-  }, [access, debouncedSearch, level, sortBy, studyGoal]);
+  }, [access, categoryId, debouncedSearch, level, sortBy, studyGoal]);
 
   const { data, isLoading, isFetching, error } = useCoursesCatalog(params);
+  const { data: categories = [] } = useCourseCategories();
 
   const courses = data?.data ?? [];
-  const hasActiveFilters = Boolean(search || level || studyGoal || access || sortBy !== "newest");
+  const hasActiveFilters = Boolean(search || categoryId || level || studyGoal || access || sortBy !== "newest");
 
   const resetFilters = () => {
     setSearch("");
+    setCategoryId("");
     setLevel("");
     setStudyGoal("");
     setAccess("");
@@ -138,7 +142,7 @@ export function CoursesListPage() {
           </button>
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-[1.5fr_0.8fr_0.9fr_0.9fr_1fr]">
+        <div className="grid gap-3 lg:grid-cols-[1.3fr_0.8fr_0.8fr_0.9fr_0.9fr_1fr]">
           <label className="relative flex flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">Пошук</span>
             <Search className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 text-muted-foreground" />
@@ -149,6 +153,15 @@ export function CoursesListPage() {
               className="h-11 rounded-xl border border-input bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </label>
+
+          <FilterSelect label="Категорія" value={categoryId} onChange={setCategoryId}>
+            <option value="">Усі категорії</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </FilterSelect>
 
           <FilterSelect label="Рівень" value={level} onChange={setLevel}>
             <option value="">Усі рівні</option>
@@ -225,7 +238,15 @@ export function CoursesListPage() {
 function CourseCard({ course }: { course: Course }) {
   return (
     <article className="group flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-28 overflow-hidden bg-gradient-to-br from-primary via-blue-500 to-indigo-600 p-5 text-primary-foreground">
+      <div className="relative h-36 overflow-hidden bg-gradient-to-br from-primary via-blue-500 to-indigo-600 p-5 text-primary-foreground">
+        {course.image_url ? (
+          <img
+            src={course.image_url}
+            alt={course.title}
+            className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/45 via-primary/30 to-indigo-700/45" />
         <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/15" />
         <div className="absolute -bottom-12 left-8 h-28 w-28 rounded-full bg-white/10" />
         <div className="relative flex items-start justify-between gap-3">
@@ -253,6 +274,14 @@ function CourseCard({ course }: { course: Course }) {
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
               {course.study_goal}
             </span>
+            {course.categories?.slice(0, 2).map((category) => (
+              <span
+                key={category.id}
+                className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+              >
+                {category.name}
+              </span>
+            ))}
           </div>
           <h3 className="line-clamp-2 text-xl font-semibold tracking-tight">
             {course.title}
