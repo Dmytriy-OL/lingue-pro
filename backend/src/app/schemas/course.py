@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..core.db.enams import LanguageLevel, StudyGoal
 from ..core.schemas import TimestampSchema
 from ..models.enums import CourseStatus, EnrollmentStatus
+from .course_category import CourseCategoryRead
+from .course_learning_outcome import CourseLearningOutcomeRead
 from .exercise import ExerciseRead
 from .lesson import LessonRead
 
@@ -15,10 +17,12 @@ class CourseBase(BaseModel):
     language_id: Annotated[int, Field(gt=0)]
     title: Annotated[str, Field(min_length=2, max_length=120)]
     description: Annotated[str, Field(min_length=1)]
+    image_url: Annotated[str | None, Field(default=None, max_length=500)] = None
     level: LanguageLevel
     study_goal: StudyGoal
     status: CourseStatus = CourseStatus.DRAFT
     estimated_hours: Annotated[int, Field(ge=1, le=500)] = 10
+    difficulty_score: Annotated[int, Field(ge=1, le=5)] = 1
     price: Annotated[float, Field(ge=0)] = 0.0
     is_premium: bool = False
 
@@ -37,10 +41,12 @@ class CourseUpdate(BaseModel):
     language_id: Annotated[int | None, Field(default=None, gt=0)] = None
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     description: Annotated[str | None, Field(default=None, min_length=1)] = None
+    image_url: Annotated[str | None, Field(default=None, max_length=500)] = None
     level: LanguageLevel | None = None
     study_goal: StudyGoal | None = None
     status: CourseStatus | None = None
     estimated_hours: Annotated[int | None, Field(default=None, ge=1, le=500)] = None
+    difficulty_score: Annotated[int | None, Field(default=None, ge=1, le=5)] = None
     price: Annotated[float | None, Field(default=None, ge=0)] = None
     is_premium: bool | None = None
 
@@ -51,6 +57,7 @@ class CourseUpdateInternal(CourseUpdate):
 
 class CourseRead(CourseBase, TimestampSchema):
     id: int
+    categories: list[CourseCategoryRead] = Field(default_factory=list)
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -58,8 +65,20 @@ class LessonWithExercisesRead(LessonRead):
     exercises: list[ExerciseRead] = Field(default_factory=list)
 
 
+class CourseUnitWithLessonsRead(BaseModel):
+    id: int
+    course_id: int
+    title: str
+    description: str | None = None
+    position: int
+    lessons: list[LessonWithExercisesRead] = Field(default_factory=list)
+    model_config = ConfigDict(from_attributes=True)
+
+
 class CourseDetailsRead(CourseRead):
     lessons: list[LessonWithExercisesRead] = Field(default_factory=list)
+    units: list[CourseUnitWithLessonsRead] = Field(default_factory=list)
+    learning_outcomes: list[CourseLearningOutcomeRead] = Field(default_factory=list)
 
 
 class CourseEnrollmentRead(TimestampSchema):
