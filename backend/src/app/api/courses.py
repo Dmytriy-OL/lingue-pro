@@ -16,7 +16,10 @@ from ..crud.crud_courses import crud_courses
 from ..crud.crud_exercises import crud_exercises
 from ..crud.crud_lessons import crud_lessons
 from ..models.course import Course
+from ..models.course_category import CourseCategory
 from ..models.course_enrollment import CourseEnrollment
+from ..models.course_favorite import CourseFavorite
+from ..models.course_unit import CourseUnit
 from ..models.exercise import Exercise
 from ..models.enums import CourseStatus, EnrollmentStatus
 from ..models.lesson import Lesson
@@ -28,8 +31,11 @@ from ..schemas.course import (
     CourseEnrollmentRead,
     CourseRead,
     CourseUpdate,
+    CourseUnitWithLessonsRead,
     LessonWithExercisesRead,
 )
+from ..schemas.course_category import CourseCategoryRead
+from ..schemas.course_favorite import CourseFavoriteRead
 from ..schemas.exercise import ExerciseCreate, ExerciseCreateInternal, ExerciseRead, ExerciseUpdate
 from ..schemas.lesson import LessonCreate, LessonCreateInternal, LessonRead, LessonUpdate
 
@@ -47,22 +53,39 @@ def _apply_course_filters(
     query: Select[tuple[Course]],
     *,
     language_id: int | None,
+    category_id: int | None,
     level: LanguageLevel | None,
     study_goal: StudyGoal | None,
     is_premium: bool | None,
+    difficulty_score: int | None,
     title_contains: str | None,
 ) -> Select[tuple[Course]]:
     if language_id is not None:
         query = query.where(Course.language_id == language_id)
+    if category_id is not None:
+        query = query.join(Course.categories).where(CourseCategory.id == category_id)
     if level is not None:
         query = query.where(Course.level == level)
     if study_goal is not None:
         query = query.where(Course.study_goal == study_goal)
     if is_premium is not None:
         query = query.where(Course.is_premium == is_premium)
+    if difficulty_score is not None:
+        query = query.where(Course.difficulty_score == difficulty_score)
     if title_contains:
         query = query.where(Course.title.ilike(f"%{title_contains.strip()}%"))
     return query
+
+# -------- Admin Endpoints --------
+
+@router.get("/categories", response_model=list[CourseCategoryRead])
+async def read_course_categories(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> list[CourseCategoryRead]:
+    result = await db.execute(select(CourseCategory).order_by(CourseCategory.name.asc(), CourseCategory.id.asc()))
+    categories = result.scalars().all()
+    return [CourseCategoryRead.model_validate(category) for category in categories]
 
 
 @router.post("", response_model=CourseRead, status_code=201, dependencies=[Depends(get_current_superuser)])
@@ -88,13 +111,18 @@ async def read_courses(
     page: int = 1,
     items_per_page: int = 10,
 ) -> dict[str, Any]:
-    courses_data = await crud_courses.get_multi(
-        db=db,
-        offset=compute_offset(page, items_per_page),
-        limit=items_per_page,
-        schema_to_select=CourseRead,
+    base_query = select(Course).options(selectinload(Course.categories)).order_by(Course.created_at.desc(), Course.id.desc())
+    total_query = select(func.count()).select_from(base_query.order_by(None).subquery())
+    total_count = (await db.execute(total_query)).scalar_one()
+
+    query = base_query.offset(compute_offset(page, items_per_page)).limit(items_per_page)
+    result = await db.execute(query)
+    courses = result.scalars().all()
+    return paginated_response(
+        crud_data={"data": [CourseRead.model_validate(course) for course in courses], "total_count": total_count},
+        page=page,
+        items_per_page=items_per_page,
     )
-    return paginated_response(crud_data=courses_data, page=page, items_per_page=items_per_page)
 
 
 @router.get("/catalog", response_model=PaginatedListResponse[CourseRead])
@@ -102,21 +130,25 @@ async def read_courses_catalog(
     request: Request,
     db: Annotated[AsyncSession, Depends(async_get_db)],
     language_id: int | None = None,
+    category_id: int | None = None,
     level: LanguageLevel | None = None,
     study_goal: StudyGoal | None = None,
     is_premium: bool | None = None,
+    difficulty_score: int | None = None,
     title_contains: str | None = None,
     sort_by: Literal["newest", "price_asc", "price_desc", "popular"] = "newest",
     page: int = 1,
     items_per_page: int = 10,
 ) -> dict[str, Any]:
-    query = select(Course).where(Course.status == CourseStatus.PUBLISHED)
+    query = select(Course).options(selectinload(Course.categories)).where(Course.status == CourseStatus.PUBLISHED)
     query = _apply_course_filters(
         query,
         language_id=language_id,
+        category_id=category_id,
         level=level,
         study_goal=study_goal,
         is_premium=is_premium,
+        difficulty_score=difficulty_score,
         title_contains=title_contains,
     )
 
@@ -184,6 +216,7 @@ async def read_recommended_courses(
     language_ids = {pref.language_id for pref in user_preferences}
     courses_result = await db.execute(
         select(Course)
+        .options(selectinload(Course.categories))
         .where(Course.status == CourseStatus.PUBLISHED)
         .where(Course.language_id.in_(language_ids))
     )
@@ -273,7 +306,7 @@ async def read_my_course_enrollments(
 
     base_query = (
         select(CourseEnrollment)
-        .options(selectinload(CourseEnrollment.course))
+        .options(selectinload(CourseEnrollment.course).selectinload(Course.categories))
         .where(CourseEnrollment.user_id == current_user["id"])
         .where(CourseEnrollment.status != EnrollmentStatus.CANCELLED)
         .order_by(CourseEnrollment.created_at.desc(), CourseEnrollment.id.desc())
@@ -304,6 +337,105 @@ async def read_my_course_enrollments(
         page=page,
         items_per_page=items_per_page,
     )
+
+
+@router.get("/me/favorites", response_model=PaginatedListResponse[CourseFavoriteRead])
+async def read_my_course_favorites(
+    request: Request,
+    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+    page: int = 1,
+    items_per_page: int = 10,
+) -> dict[str, Any]:
+    if current_user.get("account_type") != "student":
+        raise ForbiddenException("Only students have favorite courses")
+
+    base_query = (
+        select(CourseFavorite)
+        .options(selectinload(CourseFavorite.course).selectinload(Course.categories))
+        .where(CourseFavorite.user_id == current_user["id"])
+        .order_by(CourseFavorite.created_at.desc(), CourseFavorite.id.desc())
+    )
+
+    total_query = select(func.count()).select_from(base_query.order_by(None).subquery())
+    total_count = (await db.execute(total_query)).scalar_one()
+
+    query = base_query.offset(compute_offset(page, items_per_page)).limit(items_per_page)
+    result = await db.execute(query)
+    favorites = result.scalars().all()
+    payload = [
+        CourseFavoriteRead(
+            id=favorite.id,
+            user_id=favorite.user_id,
+            course_id=favorite.course_id,
+            created_at=favorite.created_at,
+            course=CourseRead.model_validate(favorite.course),
+        )
+        for favorite in favorites
+    ]
+
+    return paginated_response(
+        crud_data={"data": payload, "total_count": total_count},
+        page=page,
+        items_per_page=items_per_page,
+    )
+
+
+@router.post("/{course_id}/favorite", response_model=MessageOut)
+async def add_course_to_favorites(
+    request: Request,
+    course_id: int,
+    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> dict[str, str]:
+    if current_user.get("account_type") != "student":
+        raise ForbiddenException("Only students can save favorite courses")
+
+    course_result = await db.execute(
+        select(Course)
+        .where(Course.id == course_id)
+        .where(Course.status == CourseStatus.PUBLISHED)
+    )
+    course = course_result.scalar_one_or_none()
+    if course is None:
+        raise NotFoundException("Course not found")
+
+    favorite_result = await db.execute(
+        select(CourseFavorite)
+        .where(CourseFavorite.user_id == current_user["id"])
+        .where(CourseFavorite.course_id == course_id)
+    )
+    favorite = favorite_result.scalar_one_or_none()
+    if favorite is not None:
+        return {"message": "Course is already saved"}
+
+    db.add(CourseFavorite(user_id=current_user["id"], course_id=course_id))
+    await db.commit()
+    return {"message": "Course saved"}
+
+
+@router.delete("/{course_id}/favorite", response_model=MessageOut)
+async def remove_course_from_favorites(
+    request: Request,
+    course_id: int,
+    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> dict[str, str]:
+    if current_user.get("account_type") != "student":
+        raise ForbiddenException("Only students can remove favorite courses")
+
+    result = await db.execute(
+        select(CourseFavorite)
+        .where(CourseFavorite.user_id == current_user["id"])
+        .where(CourseFavorite.course_id == course_id)
+    )
+    favorite = result.scalar_one_or_none()
+    if favorite is None:
+        raise NotFoundException("Favorite course not found")
+
+    await db.delete(favorite)
+    await db.commit()
+    return {"message": "Course removed from favorites"}
 
 
 @router.delete("/{course_id}/enroll", response_model=MessageOut)
@@ -338,7 +470,14 @@ async def read_course_details_for_student(
 ) -> CourseDetailsRead:
     result = await db.execute(
         select(Course)
-        .options(selectinload(Course.lessons).selectinload(Lesson.exercises))
+        .options(
+            selectinload(Course.lessons).selectinload(Lesson.exercises),
+            selectinload(Course.categories),
+            selectinload(Course.units)
+            .selectinload(CourseUnit.lessons)
+            .selectinload(Lesson.exercises),
+            selectinload(Course.learning_outcomes),
+        )
         .where(Course.id == course_id)
         .where(Course.status == CourseStatus.PUBLISHED)
     )
@@ -353,10 +492,47 @@ async def read_course_details_for_student(
         )
         for lesson in course.lessons
     ]
+    units = [
+        CourseUnitWithLessonsRead(
+            id=unit.id,
+            course_id=unit.course_id,
+            title=unit.title,
+            description=unit.description,
+            position=unit.position,
+            lessons=[
+                LessonWithExercisesRead(
+                    **LessonRead.model_validate(lesson).model_dump(),
+                    exercises=[ExerciseRead.model_validate(exercise) for exercise in lesson.exercises],
+                )
+                for lesson in unit.lessons
+            ],
+        )
+        for unit in course.units
+    ]
     return CourseDetailsRead(
         **CourseRead.model_validate(course).model_dump(),
         lessons=lessons,
+        units=units,
+        learning_outcomes=course.learning_outcomes,
     )
+
+
+@router.post("/{course_id}/image", dependencies=[Depends(get_current_superuser)])
+async def upload_course_image(
+    request: Request,
+    course_id: int,
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+    image: UploadFile = File(...),
+) -> dict[str, str]:
+    _validate_media_file(image, "image")
+
+    db_course = await crud_courses.get(db=db, id=course_id, schema_to_select=CourseRead)
+    if db_course is None:
+        raise NotFoundException("Course not found")
+
+    image_url = await upload_file_to_r2(image, str(course_id), "course-images")
+    await crud_courses.update(db=db, object={"image_url": image_url}, id=course_id)
+    return {"message": "Course image uploaded", "image_url": image_url}
 
 
 @router.get("/{course_id}", response_model=CourseRead)
@@ -365,10 +541,11 @@ async def read_course(
     course_id: int,
     db: Annotated[AsyncSession, Depends(async_get_db)],
 ) -> dict[str, Any]:
-    db_course = await crud_courses.get(db=db, id=course_id, schema_to_select=CourseRead)
+    result = await db.execute(select(Course).options(selectinload(Course.categories)).where(Course.id == course_id))
+    db_course = result.scalar_one_or_none()
     if db_course is None:
         raise NotFoundException("Course not found")
-    return db_course
+    return CourseRead.model_validate(db_course)
 
 
 @router.patch("/{course_id}", dependencies=[Depends(get_current_superuser)])
