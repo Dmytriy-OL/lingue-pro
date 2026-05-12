@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 class CourseUnit(Base):
     __tablename__ = "course_units"
     __table_args__ = (
-        UniqueConstraint("course_id", "position", name="uq_course_units_course_position"),
+        UniqueConstraint("course_id", "position", name="uq_course_units_course_position", comment="Unique position per course"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True, init=False)
