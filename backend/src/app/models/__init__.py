@@ -14,10 +14,14 @@ from .description import Description
 from .price import Price
 from .user_language import UserLanguage
 from .enums import CourseStatus, ExerciseType, ContentType
-from .course import Course
+from .course_category import CourseCategory
+from .course_category_link import CourseCategoryLink
+from .course_favorite import CourseFavorite
 from .lesson import Lesson
 from .exercise import Exercise
 from .course_enrollment import CourseEnrollment
+from .course_favorite import CourseFavorite
+from .course_learning_outcome import CourseLearningOutcome
 from .enums import EnrollmentStatus
 from .streak import Streak
 from ..core.db.token_blacklist import TokenBlacklist
