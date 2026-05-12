@@ -74,10 +74,12 @@ class CourseAdminCreate(BaseModel):
     ]
     title: Annotated[str, Field(min_length=2, max_length=120)]
     description: Annotated[str, Field(min_length=1)]
+    image_url: Annotated[str | None, Field(default=None, max_length=500)] = None
     level: LanguageLevel
     study_goal: StudyGoal
     status: CourseStatus = CourseStatus.DRAFT
     estimated_hours: Annotated[int, Field(ge=1, le=500)] = 10
+    difficulty_score: Annotated[int, Field(ge=1, le=5)] = 1
     price: Annotated[float, Field(ge=0)] = 0.0
     is_premium: bool = False
 
@@ -97,12 +99,78 @@ class CourseAdminUpdate(BaseModel):
     ] = None
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     description: Annotated[str | None, Field(default=None, min_length=1)] = None
+    image_url: Annotated[str | None, Field(default=None, max_length=500)] = None
     level: LanguageLevel | None = None
     study_goal: StudyGoal | None = None
     status: CourseStatus | None = None
     estimated_hours: Annotated[int | None, Field(default=None, ge=1, le=500)] = None
+    difficulty_score: Annotated[int | None, Field(default=None, ge=1, le=5)] = None
     price: Annotated[float | None, Field(default=None, ge=0)] = None
     is_premium: bool | None = None
+
+
+class CourseCategoryAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=2, max_length=80)]
+    slug: Annotated[str, Field(min_length=2, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+    description: str | None = None
+
+
+class CourseCategoryAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str | None, Field(default=None, min_length=2, max_length=80)] = None
+    slug: Annotated[
+        str | None,
+        Field(default=None, min_length=2, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$"),
+    ] = None
+    description: str | None = None
+
+
+class CourseCategoryLinkAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    course_id: Annotated[int, Field(gt=0)]
+    category_id: Annotated[int, Field(gt=0)]
+
+
+class CourseCategoryLinkAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    course_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    category_id: Annotated[int | None, Field(default=None, gt=0)] = None
+
+
+class CourseLearningOutcomeAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    course_id: Annotated[int, Field(gt=0)]
+    title: Annotated[str, Field(min_length=2, max_length=160)]
+    description: str | None = None
+    position: Annotated[int, Field(ge=1, le=10000)] = 1
+
+
+class CourseLearningOutcomeAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    course_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    title: Annotated[str | None, Field(default=None, min_length=2, max_length=160)] = None
+    description: str | None = None
+    position: Annotated[int | None, Field(default=None, ge=1, le=10000)] = None
+
+
+class CourseFavoriteAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int, Field(gt=0)]
+    course_id: Annotated[int, Field(gt=0)]
+
+
+class CourseFavoriteAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pass
 
 
 class LessonAdminCreate(BaseModel):
