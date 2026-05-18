@@ -29,6 +29,7 @@ class Exercise(Base):
     )
     audio_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True, default=None)
     video_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True, default=None)
+    image_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True, default=None)
     options_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
     correct_answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
     explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default=None)
