@@ -31,6 +31,22 @@ class UserRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class UserDashboardStatsRead(BaseModel):
+    total_xp: int
+    level: int
+    xp_current_level: int
+    xp_next_level: int
+    xp_progress_percent: int
+    completed_exercises: int
+    total_attempts: int
+    enrolled_courses: int
+    completed_courses: int
+    average_course_progress: int
+    latest_course_id: int | None = None
+    latest_course_title: str | None = None
+    latest_course_progress: int = 0
+
+
 class UserCreate(UserBase):
     model_config = ConfigDict(extra="forbid")
 
