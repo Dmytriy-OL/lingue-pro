@@ -11,6 +11,7 @@ from .users import router as users_router
 from .register import router as register_router
 from .teacher import router as teacher_router
 from .courses import router as courses_router
+from .enrollments import router as enrollments_router
 
 router = APIRouter(prefix="/api")
 router.include_router(health_router)
@@ -23,4 +24,5 @@ router.include_router(tiers_router)
 router.include_router(rate_limits_router)
 router.include_router(register_router)
 router.include_router(teacher_router)
+router.include_router(enrollments_router)
 router.include_router(courses_router)
