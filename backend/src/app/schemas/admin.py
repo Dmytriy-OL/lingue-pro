@@ -225,6 +225,7 @@ class ExerciseAdminCreate(BaseModel):
     content_type: ContentType = ContentType.TEXT
     audio_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     video_url: Annotated[str | None, Field(default=None, max_length=512)] = None
+    image_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     options_json: str | None = None
     correct_answer: str | None = None
     explanation: str | None = None
@@ -243,6 +244,7 @@ class ExerciseAdminUpdate(BaseModel):
     content_type: ContentType | None = None
     audio_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     video_url: Annotated[str | None, Field(default=None, max_length=512)] = None
+    image_url: Annotated[str | None, Field(default=None, max_length=512)] = None
     options_json: str | None = None
     correct_answer: str | None = None
     explanation: str | None = None
