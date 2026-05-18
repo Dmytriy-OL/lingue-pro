@@ -94,7 +94,7 @@ export function CourseDetailPage() {
             <img
               src={course.image_url}
               alt={course.title}
-              className="absolute inset-0 h-full w-full object-cover opacity-25"
+              className="absolute inset-0 h-full w-full object-cover opacity-40"
             />
           ) : null}
           <div className="absolute inset-0 bg-gradient-to-br from-primary/55 via-blue-500/45 to-indigo-600/55" />
@@ -166,7 +166,7 @@ export function CourseDetailPage() {
 
         <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard icon={<Clock className="h-5 w-5" />} label="Тривалість" value={`${course.estimated_hours} год.`} />
-          <StatCard icon={<BookOpen className="h-5 w-5" />} label="Уроки" value={String(lessons.length)} />
+          <StatCard icon={<BookOpen className="h-5 w-5" />} label="Уроки" value={String(programLessons.length)} />
           <StatCard icon={<Layers3 className="h-5 w-5" />} label="Вправи" value={String(exercisesCount)} />
           <StatCard icon={<Sparkles className="h-5 w-5" />} label="XP за повний курс" value={String(totalExercisePoints)} />
         </div>
@@ -185,8 +185,8 @@ export function CourseDetailPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-border/70 bg-background/80 px-5 py-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Фокус курсу</p>
-            <p className="mt-1 text-sm font-bold">Навички, які можна одразу застосувати</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Формат навчання</p>
+            <p className="mt-1 text-sm font-bold">Теорія → приклади → практика</p>
           </div>
         </div>
         {outcomes.length > 0 ? (
@@ -211,24 +211,24 @@ export function CourseDetailPage() {
         <div className="mt-6 grid gap-3 md:grid-cols-3">
           <BenefitCard text="Послідовний шлях від простого до складного." />
           <BenefitCard text="Практика після кожного важливого блоку." />
-          <BenefitCard text="Зрозумілий прогрес і XP за виконання." />
+          <BenefitCard text="Матеріал одразу прив’язаний до реальних ситуацій." />
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-5">
-          <div className="rounded-[2rem] border border-border/70 bg-card/80 p-6 shadow-sm backdrop-blur">
+          <div className="rounded-[2rem] border border-border/70 bg-card/90 p-6 shadow-xl shadow-primary/5 backdrop-blur">
             <span className="w-fit rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-indigo-600">
               Навчальний маршрут
             </span>
             <h2 className="mt-3 text-2xl font-bold tracking-tight md:text-3xl">Програма курсу</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Теми, підтеми, заняття та вправи показані драбинкою, щоб було видно логіку проходження.
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Теми відкриваються послідовно: всередині видно заняття, матеріали та практичні вправи.
             </p>
           </div>
 
           {units.length > 0 ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {units.map((unit, index) => (
                 <CourseUnitItem key={unit.id} unit={unit} index={index + 1} />
               ))}
@@ -255,25 +255,25 @@ export function CourseDetailPage() {
             </p>
           </div>
           <div className="p-5">
-          <div className="flex flex-col gap-3">
-            <InfoRow label="Рівень" value={`Level ${course.level}`} />
-            <InfoRow label="Мета" value={course.study_goal} />
-            <InfoRow label="Доступ" value={course.is_premium ? "Premium" : "Free access"} />
-            <InfoRow label="Складність" value={`${course.difficulty_score}/10`} />
-            <InfoRow label="Тривалість" value={`${course.estimated_hours} год.`} />
-          </div>
-          {course.categories && course.categories.length > 0 ? (
-            <div className="mt-5 border-t border-border pt-5">
-              <p className="text-sm font-semibold">Категорії</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {course.categories.map((category) => (
-                  <span key={category.id} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
-                    {category.name}
-                  </span>
-                ))}
-              </div>
+            <div className="flex flex-col gap-3">
+              <InfoRow label="Рівень" value={`Level ${course.level}`} />
+              <InfoRow label="Мета" value={course.study_goal} />
+              <InfoRow label="Доступ" value={course.is_premium ? "Premium" : "Free access"} />
+              <InfoRow label="Складність" value={`${course.difficulty_score}/10`} />
+              <InfoRow label="Тривалість" value={`${course.estimated_hours} год.`} />
             </div>
-          ) : null}
+            {course.categories && course.categories.length > 0 ? (
+              <div className="mt-5 border-t border-border pt-5">
+                <p className="text-sm font-semibold">Категорії</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {course.categories.map((category) => (
+                    <span key={category.id} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+                      {category.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </aside>
       </div>
@@ -347,10 +347,10 @@ function CourseUnitItem({ unit, index }: { unit: CourseUnitPreview; index: numbe
   );
 
   return (
-    <details className="group overflow-hidden rounded-3xl border border-border bg-card shadow-sm" open={index === 1}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition hover:bg-muted/40">
+    <details className="group overflow-hidden rounded-3xl border border-border/70 bg-card/95 shadow-xl shadow-primary/5 backdrop-blur" open={index === 1}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition hover:bg-muted/30">
         <div className="flex min-w-0 items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-indigo-600 text-sm font-black text-primary-foreground shadow-lg shadow-primary/20">
             {String(index).padStart(2, "0")}
           </div>
           <div>
@@ -368,7 +368,7 @@ function CourseUnitItem({ unit, index }: { unit: CourseUnitPreview; index: numbe
         </div>
         <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
       </summary>
-      <div className="border-t border-border bg-muted/20 p-4">
+      <div className="border-t border-border/70 bg-gradient-to-br from-muted/30 to-background/70 p-4">
         {unitLessons.length > 0 ? (
           <div className="relative ml-2 flex flex-col gap-4 border-l-2 border-dashed border-primary/25 pl-6">
             {unitLessons.map((lesson, lessonIndex) => (
@@ -389,7 +389,7 @@ function LessonItem({ lesson, index }: { lesson: LessonPreview; index: number })
   const exercises = [...(lesson.exercises ?? [])].sort((a, b) => a.position - b.position);
 
   return (
-    <article className="relative overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/95 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+    <article className="relative overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/95 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
       <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-primary to-indigo-500" />
       <span className="absolute -left-[31px] top-7 h-3 w-3 rounded-full border-2 border-background bg-primary" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -414,7 +414,7 @@ function LessonItem({ lesson, index }: { lesson: LessonPreview; index: number })
             {lesson.audio_url ? <MediaBadge icon={<Headphones className="h-3.5 w-3.5" />} text="Audio" /> : null}
           </div>
           {exercises.length > 0 ? (
-            <div className="mt-4 rounded-2xl border border-border/70 bg-muted/20 p-2">
+            <div className="mt-4 rounded-2xl border border-border/70 bg-background/70 p-2 shadow-inner">
               {exercises.map((exercise, exerciseIndex) => (
                 <div key={exercise.id} className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-background hover:shadow-sm">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background text-xs font-black text-primary ring-1 ring-border group-hover:bg-primary group-hover:text-primary-foreground">
