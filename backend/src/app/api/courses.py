@@ -13,30 +13,33 @@ from ..core.exceptions.http_exceptions import BadRequestException, ForbiddenExce
 from ..core.schemas import MessageOut
 from ..core.services.r2_service import upload_file_to_r2
 from ..crud.crud_courses import crud_courses
+from ..crud.crud_exercise_attempts import crud_exercise_attempts
 from ..crud.crud_exercises import crud_exercises
 from ..crud.crud_lessons import crud_lessons
 from ..models.course import Course
 from ..models.course_category import CourseCategory
-from ..models.course_enrollment import CourseEnrollment
 from ..models.course_favorite import CourseFavorite
 from ..models.course_unit import CourseUnit
 from ..models.exercise import Exercise
-from ..models.enums import CourseStatus, EnrollmentStatus
+from ..models.exercise_attempt import ExerciseAttempt
+from ..models.enums import CourseStatus
 from ..models.lesson import Lesson
 from ..models.user_language import UserLanguage
+from ..models.user_xp_balance import UserXpBalance
 from ..schemas.course import (
     CourseCreate,
     CourseCreateInternal,
     CourseDetailsRead,
-    CourseEnrollmentRead,
     CourseRead,
     CourseUpdate,
     CourseUnitWithLessonsRead,
-    LessonWithExercisesRead,
+    ExerciseWithProgressRead,
+    LessonWithExerciseProgressRead,
 )
 from ..schemas.course_category import CourseCategoryRead
 from ..schemas.course_favorite import CourseFavoriteRead
 from ..schemas.exercise import ExerciseCreate, ExerciseCreateInternal, ExerciseRead, ExerciseUpdate
+from ..schemas.exercise_attempt import ExerciseAttemptCreateInternal, ExerciseAttemptRead, ExerciseAttemptSubmit
 from ..schemas.lesson import LessonCreate, LessonCreateInternal, LessonRead, LessonUpdate
 
 router = APIRouter(prefix="/courses", tags=["courses"])
@@ -47,6 +50,14 @@ def _validate_media_file(file: UploadFile, expected_kind: str) -> None:
         raise BadRequestException("File content type is required")
     if not file.content_type.startswith(f"{expected_kind}/"):
         raise BadRequestException(f"Expected a {expected_kind} file, got '{file.content_type}'")
+
+
+def _normalize_answer(value: str | None) -> str:
+    return " ".join((value or "").strip().lower().replace(".", "").replace(",", "").replace("?", "").replace("!", "").split())
+
+
+def _unit_exercise_ids(unit: CourseUnit) -> set[int]:
+    return {exercise.id for lesson in unit.lessons for exercise in lesson.exercises}
 
 
 def _apply_course_filters(
@@ -247,98 +258,6 @@ async def read_recommended_courses(
     return [CourseRead.model_validate(course) for course in top_courses]
 
 
-@router.post("/{course_id}/enroll", response_model=MessageOut)
-async def enroll_in_course(
-    request: Request,
-    course_id: int,
-    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
-    db: Annotated[AsyncSession, Depends(async_get_db)],
-) -> dict[str, str]:
-    if current_user.get("account_type") != "student":
-        raise ForbiddenException("Only students can enroll in courses")
-
-    course_result = await db.execute(
-        select(Course)
-        .where(Course.id == course_id)
-        .where(Course.status == CourseStatus.PUBLISHED)
-    )
-    course = course_result.scalar_one_or_none()
-    if course is None:
-        raise NotFoundException("Course not found")
-
-    enrollment_result = await db.execute(
-        select(CourseEnrollment)
-        .where(CourseEnrollment.user_id == current_user["id"])
-        .where(CourseEnrollment.course_id == course_id)
-    )
-    enrollment = enrollment_result.scalar_one_or_none()
-
-    if enrollment is None:
-        db.add(
-            CourseEnrollment(
-                user_id=current_user["id"],
-                course_id=course_id,
-                status=EnrollmentStatus.ENROLLED,
-                progress_percent=0,
-            )
-        )
-        await db.commit()
-        return {"message": "Successfully enrolled in the course"}
-
-    if enrollment.status == EnrollmentStatus.ENROLLED:
-        return {"message": "You are already enrolled in this course"}
-
-    enrollment.status = EnrollmentStatus.ENROLLED
-    await db.commit()
-    return {"message": "Course enrollment reactivated"}
-
-
-@router.get("/me/enrollments", response_model=PaginatedListResponse[CourseEnrollmentRead])
-async def read_my_course_enrollments(
-    request: Request,
-    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
-    db: Annotated[AsyncSession, Depends(async_get_db)],
-    page: int = 1,
-    items_per_page: int = 10,
-) -> dict[str, Any]:
-    if current_user.get("account_type") != "student":
-        raise ForbiddenException("Only students have course enrollments")
-
-    base_query = (
-        select(CourseEnrollment)
-        .options(selectinload(CourseEnrollment.course).selectinload(Course.categories))
-        .where(CourseEnrollment.user_id == current_user["id"])
-        .where(CourseEnrollment.status != EnrollmentStatus.CANCELLED)
-        .order_by(CourseEnrollment.created_at.desc(), CourseEnrollment.id.desc())
-    )
-
-    total_query = select(func.count()).select_from(base_query.order_by(None).subquery())
-    total_count = (await db.execute(total_query)).scalar_one()
-
-    query = base_query.offset(compute_offset(page, items_per_page)).limit(items_per_page)
-    result = await db.execute(query)
-    enrollments = result.scalars().all()
-    payload = [
-        CourseEnrollmentRead(
-            id=enrollment.id,
-            user_id=enrollment.user_id,
-            course_id=enrollment.course_id,
-            status=enrollment.status,
-            progress_percent=enrollment.progress_percent,
-            created_at=enrollment.created_at,
-            updated_at=enrollment.updated_at,
-            course=CourseRead.model_validate(enrollment.course),
-        )
-        for enrollment in enrollments
-    ]
-
-    return paginated_response(
-        crud_data={"data": payload, "total_count": total_count},
-        page=page,
-        items_per_page=items_per_page,
-    )
-
-
 @router.get("/me/favorites", response_model=PaginatedListResponse[CourseFavoriteRead])
 async def read_my_course_favorites(
     request: Request,
@@ -438,35 +357,12 @@ async def remove_course_from_favorites(
     return {"message": "Course removed from favorites"}
 
 
-@router.delete("/{course_id}/enroll", response_model=MessageOut)
-async def cancel_course_enrollment(
-    request: Request,
-    course_id: int,
-    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
-    db: Annotated[AsyncSession, Depends(async_get_db)],
-) -> dict[str, str]:
-    if current_user.get("account_type") != "student":
-        raise ForbiddenException("Only students can cancel enrollment")
-
-    result = await db.execute(
-        select(CourseEnrollment)
-        .where(CourseEnrollment.user_id == current_user["id"])
-        .where(CourseEnrollment.course_id == course_id)
-    )
-    enrollment = result.scalar_one_or_none()
-    if enrollment is None or enrollment.status == EnrollmentStatus.CANCELLED:
-        raise NotFoundException("Enrollment not found")
-
-    enrollment.status = EnrollmentStatus.CANCELLED
-    await db.commit()
-    return {"message": "Enrollment cancelled"}
-
-
 @router.get("/{course_id}/details", response_model=CourseDetailsRead)
 async def read_course_details_for_student(
     request: Request,
     course_id: int,
     db: Annotated[AsyncSession, Depends(async_get_db)],
+    current_user: Annotated[dict, Depends(get_current_user)],
 ) -> CourseDetailsRead:
     result = await db.execute(
         select(Course)
@@ -485,35 +381,121 @@ async def read_course_details_for_student(
     if course is None:
         raise NotFoundException("Course not found")
 
+    attempt_rows = await db.execute(
+        select(ExerciseAttempt.exercise_id)
+        .join(Exercise, Exercise.id == ExerciseAttempt.exercise_id)
+        .join(Lesson, Lesson.id == Exercise.lesson_id)
+        .where(Lesson.course_id == course_id)
+        .where(ExerciseAttempt.user_id == current_user["id"])
+        .where(ExerciseAttempt.is_correct.is_(True))
+    )
+    completed_exercise_ids = set(attempt_rows.scalars().all())
+    xp_balance_result = await db.execute(select(UserXpBalance).where(UserXpBalance.user_id == current_user["id"]))
+    xp_balance = xp_balance_result.scalar_one_or_none()
+    previous_units_completed = True
+
     lessons = [
-        LessonWithExercisesRead(
+        LessonWithExerciseProgressRead(
             **LessonRead.model_validate(lesson).model_dump(),
-            exercises=[ExerciseRead.model_validate(exercise) for exercise in lesson.exercises],
+            exercises=[
+                ExerciseWithProgressRead(
+                    **ExerciseRead.model_validate(exercise).model_dump(),
+                    is_completed=exercise.id in completed_exercise_ids,
+                )
+                for exercise in lesson.exercises
+            ],
         )
         for lesson in course.lessons
     ]
-    units = [
-        CourseUnitWithLessonsRead(
+    units = []
+    for unit in sorted(course.units, key=lambda course_unit: course_unit.position):
+        unit_exercise_ids = _unit_exercise_ids(unit)
+        unit_completed = bool(unit_exercise_ids) and unit_exercise_ids.issubset(completed_exercise_ids)
+        units.append(
+            CourseUnitWithLessonsRead(
             id=unit.id,
             course_id=unit.course_id,
             title=unit.title,
             description=unit.description,
             position=unit.position,
+            is_locked=not previous_units_completed,
+            is_completed=unit_completed,
             lessons=[
-                LessonWithExercisesRead(
+                LessonWithExerciseProgressRead(
                     **LessonRead.model_validate(lesson).model_dump(),
-                    exercises=[ExerciseRead.model_validate(exercise) for exercise in lesson.exercises],
+                    exercises=[
+                        ExerciseWithProgressRead(
+                            **ExerciseRead.model_validate(exercise).model_dump(),
+                            is_completed=exercise.id in completed_exercise_ids,
+                        )
+                        for exercise in lesson.exercises
+                    ],
                 )
                 for lesson in unit.lessons
             ],
+            )
         )
-        for unit in course.units
-    ]
+        previous_units_completed = previous_units_completed and unit_completed
+
     return CourseDetailsRead(
         **CourseRead.model_validate(course).model_dump(),
         lessons=lessons,
         units=units,
         learning_outcomes=course.learning_outcomes,
+        user_total_xp=xp_balance.total_xp if xp_balance is not None else 0,
+    )
+
+
+@router.post("/exercises/{exercise_id}/attempts", response_model=ExerciseAttemptRead)
+async def submit_exercise_attempt(
+    request: Request,
+    exercise_id: int,
+    values: ExerciseAttemptSubmit,
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+    current_user: Annotated[dict, Depends(get_current_user)],
+) -> ExerciseAttemptRead:
+    db_exercise = await crud_exercises.get(db=db, id=exercise_id, schema_to_select=ExerciseRead)
+    if db_exercise is None:
+        raise NotFoundException("Exercise not found")
+
+    correct_answer = db_exercise.get("correct_answer")
+    is_correct = bool(correct_answer and _normalize_answer(values.answer) == _normalize_answer(correct_answer))
+    previous_correct_result = await db.execute(
+        select(ExerciseAttempt.id)
+        .where(ExerciseAttempt.user_id == current_user["id"])
+        .where(ExerciseAttempt.exercise_id == exercise_id)
+        .where(ExerciseAttempt.is_correct.is_(True))
+        .limit(1)
+    )
+    already_completed = previous_correct_result.scalar_one_or_none() is not None
+    awarded_xp = int(db_exercise.get("points") or 0) if is_correct and not already_completed else 0
+    score = awarded_xp
+    attempt = ExerciseAttemptCreateInternal(
+        user_id=current_user["id"],
+        exercise_id=exercise_id,
+        answer=values.answer,
+        is_correct=is_correct,
+        score=score,
+        time_spent_seconds=values.time_spent_seconds,
+    )
+    created_attempt = await crud_exercise_attempts.create(db=db, object=attempt, schema_to_select=ExerciseAttemptRead)
+    if created_attempt is None:
+        raise NotFoundException("Failed to create exercise attempt")
+    xp_balance_result = await db.execute(select(UserXpBalance).where(UserXpBalance.user_id == current_user["id"]))
+    xp_balance = xp_balance_result.scalar_one_or_none()
+    if xp_balance is None:
+        xp_balance = UserXpBalance(user_id=current_user["id"], total_xp=0)
+        db.add(xp_balance)
+        await db.flush()
+    if awarded_xp > 0:
+        xp_balance.total_xp += awarded_xp
+        await db.commit()
+        await db.refresh(xp_balance)
+    attempt_payload = ExerciseAttemptRead.model_validate(created_attempt).model_dump()
+    return ExerciseAttemptRead(
+        **attempt_payload,
+        awarded_xp=awarded_xp,
+        user_total_xp=xp_balance.total_xp,
     )
 
 
@@ -652,11 +634,12 @@ async def upload_lesson_media(
     request: Request,
     lesson_id: int,
     db: Annotated[AsyncSession, Depends(async_get_db)],
+    image: UploadFile | None = File(default=None),
     video: UploadFile | None = File(default=None),
     audio: UploadFile | None = File(default=None),
 ) -> dict[str, str]:
-    if video is None and audio is None:
-        raise BadRequestException("Provide at least one file: video or audio")
+    if image is None and video is None and audio is None:
+        raise BadRequestException("Provide at least one file: image, video or audio")
 
     db_lesson = await crud_lessons.get(db=db, id=lesson_id, schema_to_select=LessonRead)
     if db_lesson is None:
@@ -664,6 +647,11 @@ async def upload_lesson_media(
 
     updated_values: dict[str, str] = {}
     owner_id = str(db_lesson["course_id"])
+
+    if image is not None:
+        _validate_media_file(image, "image")
+        image_url = await upload_file_to_r2(image, owner_id, "lesson-image")
+        updated_values["image_url"] = image_url
 
     if video is not None:
         _validate_media_file(video, "video")
@@ -763,9 +751,10 @@ async def upload_exercise_media(
     db: Annotated[AsyncSession, Depends(async_get_db)],
     video: UploadFile | None = File(default=None),
     audio: UploadFile | None = File(default=None),
+    image: UploadFile | None = File(default=None),
 ) -> dict[str, str]:
-    if video is None and audio is None:
-        raise BadRequestException("Provide at least one file: video or audio")
+    if video is None and audio is None and image is None:
+        raise BadRequestException("Provide at least one file: video, audio or image")
 
     db_exercise = await crud_exercises.get(db=db, id=exercise_id, schema_to_select=ExerciseRead)
     if db_exercise is None:
@@ -783,6 +772,11 @@ async def upload_exercise_media(
         _validate_media_file(audio, "audio")
         audio_url = await upload_file_to_r2(audio, owner_id, "exercise-audio")
         updated_values["audio_url"] = audio_url
+
+    if image is not None:
+        _validate_media_file(image, "image")
+        image_url = await upload_file_to_r2(image, owner_id, "exercise-image")
+        updated_values["image_url"] = image_url
 
     await crud_exercises.update(db=db, object=updated_values, id=exercise_id)
     return {"message": "Exercise media uploaded"}
