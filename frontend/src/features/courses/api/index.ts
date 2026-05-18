@@ -11,6 +11,7 @@ import type {
   CourseCategory,
   CourseCreate,
   CourseDetails,
+  ExerciseAttempt,
   CourseUpdate,
 } from "@/features/courses/types";
 
@@ -44,6 +45,25 @@ export function useCourse(id: number | string) {
       return data;
     },
     enabled: id !== undefined && id !== null && id !== "",
+  });
+}
+
+export function useSubmitExerciseAttempt(courseId: number | string) {
+  const qc = useQueryClient();
+
+  return useMutation<ExerciseAttempt, ApiError, { exerciseId: number | string; answer?: string | null; time_spent_seconds?: number | null }>({
+    mutationFn: async ({ exerciseId, answer, time_spent_seconds }) => {
+      const { data } = await http.post<ExerciseAttempt>(endpoints.courses.exerciseAttempt(exerciseId), {
+        answer,
+        time_spent_seconds,
+      });
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: coursesQueryKeys.detail(courseId) });
+      qc.invalidateQueries({ queryKey: coursesQueryKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 
