@@ -65,20 +65,31 @@ class LessonWithExercisesRead(LessonRead):
     exercises: list[ExerciseRead] = Field(default_factory=list)
 
 
+class ExerciseWithProgressRead(ExerciseRead):
+    is_completed: bool = False
+
+
+class LessonWithExerciseProgressRead(LessonRead):
+    exercises: list[ExerciseWithProgressRead] = Field(default_factory=list)
+
+
 class CourseUnitWithLessonsRead(BaseModel):
     id: int
     course_id: int
     title: str
     description: str | None = None
     position: int
-    lessons: list[LessonWithExercisesRead] = Field(default_factory=list)
+    is_locked: bool = False
+    is_completed: bool = False
+    lessons: list[LessonWithExerciseProgressRead] = Field(default_factory=list)
     model_config = ConfigDict(from_attributes=True)
 
 
 class CourseDetailsRead(CourseRead):
-    lessons: list[LessonWithExercisesRead] = Field(default_factory=list)
+    lessons: list[LessonWithExerciseProgressRead] = Field(default_factory=list)
     units: list[CourseUnitWithLessonsRead] = Field(default_factory=list)
     learning_outcomes: list[CourseLearningOutcomeRead] = Field(default_factory=list)
+    user_total_xp: int = 0
 
 
 class CourseEnrollmentRead(TimestampSchema):
