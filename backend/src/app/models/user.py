@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from .exercise_attempt import ExerciseAttempt
     from .lesson_progress import LessonProgress
     from .user_language import UserLanguage
+    from .user_xp_balance import UserXpBalance
     from .streak import Streak
 
 
@@ -63,6 +64,12 @@ class User(Base):
     exercise_attempts: Mapped[list["ExerciseAttempt"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
+        init=False,
+    )
+    xp_balance: Mapped[Optional["UserXpBalance"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        uselist=False,
         init=False,
     )
     streak: Mapped[Optional["Streak"]] = relationship(
