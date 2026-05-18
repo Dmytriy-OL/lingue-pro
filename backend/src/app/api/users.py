@@ -3,6 +3,7 @@ from typing import Annotated, Any, Union
 
 from fastapi import APIRouter, Depends, Request, UploadFile
 from fastcrud import PaginatedListResponse, compute_offset, paginated_response
+from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..api.deps.dependencies import get_current_superuser, get_current_user
@@ -19,10 +20,15 @@ from ..crud.crud_teachers import crud_teachers
 from ..crud.crud_tier import crud_tiers
 from ..crud.crud_user_languages import crud_user_languages
 from ..crud.crud_users import crud_users
+from ..models.course import Course
+from ..models.course_enrollment import CourseEnrollment
+from ..models.enums import EnrollmentStatus
+from ..models.exercise_attempt import ExerciseAttempt
+from ..models.user_xp_balance import UserXpBalance
 from ..schemas.language import UserLanguageCreate, UserLanguageCreateInternal, UserLanguageUpdate
 from ..schemas.teacher import TeacherRead
 from ..schemas.tier import TierRead
-from ..schemas.user import UserRead, UserTierUpdate, UserUpdate, UserPasswordUpdate, UserDelete, UserDeleteInternal
+from ..schemas.user import UserDashboardStatsRead, UserRead, UserTierUpdate, UserUpdate, UserPasswordUpdate, UserDelete, UserDeleteInternal
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -47,6 +53,62 @@ async def read_profile(
 
 
 # ------------- user profile -------------
+
+
+@router.get("/me/dashboard-stats", response_model=UserDashboardStatsRead)
+async def read_my_dashboard_stats(
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> UserDashboardStatsRead:
+    user_id = current_user["id"]
+    xp_result = await db.execute(select(UserXpBalance.total_xp).where(UserXpBalance.user_id == user_id))
+    total_xp = xp_result.scalar_one_or_none() or 0
+    level_size = 100
+    level = total_xp // level_size + 1
+    xp_current_level = total_xp % level_size
+    xp_progress_percent = min(100, round((xp_current_level / level_size) * 100))
+
+    completed_result = await db.execute(
+        select(func.count(distinct(ExerciseAttempt.exercise_id))).where(
+            ExerciseAttempt.user_id == user_id,
+            ExerciseAttempt.is_correct.is_(True),
+        )
+    )
+    attempts_result = await db.execute(select(func.count(ExerciseAttempt.id)).where(ExerciseAttempt.user_id == user_id))
+    enrolled_result = await db.execute(select(func.count(CourseEnrollment.id)).where(CourseEnrollment.user_id == user_id))
+    completed_courses_result = await db.execute(
+        select(func.count(CourseEnrollment.id)).where(
+            CourseEnrollment.user_id == user_id,
+            CourseEnrollment.status == EnrollmentStatus.COMPLETED,
+        )
+    )
+    average_progress_result = await db.execute(
+        select(func.coalesce(func.round(func.avg(CourseEnrollment.progress_percent)), 0)).where(CourseEnrollment.user_id == user_id)
+    )
+    latest_course_result = await db.execute(
+        select(Course.id, Course.title, CourseEnrollment.progress_percent)
+        .join(CourseEnrollment, CourseEnrollment.course_id == Course.id)
+        .where(CourseEnrollment.user_id == user_id)
+        .order_by(CourseEnrollment.updated_at.desc().nullslast(), CourseEnrollment.created_at.desc())
+        .limit(1)
+    )
+    latest_course = latest_course_result.one_or_none()
+
+    return UserDashboardStatsRead(
+        total_xp=total_xp,
+        level=level,
+        xp_current_level=xp_current_level,
+        xp_next_level=level_size,
+        xp_progress_percent=xp_progress_percent,
+        completed_exercises=completed_result.scalar_one() or 0,
+        total_attempts=attempts_result.scalar_one() or 0,
+        enrolled_courses=enrolled_result.scalar_one() or 0,
+        completed_courses=completed_courses_result.scalar_one() or 0,
+        average_course_progress=average_progress_result.scalar_one() or 0,
+        latest_course_id=latest_course.id if latest_course else None,
+        latest_course_title=latest_course.title if latest_course else None,
+        latest_course_progress=latest_course.progress_percent if latest_course else 0,
+    )
 
 
 @router.get("/me", response_model=UserRead)
