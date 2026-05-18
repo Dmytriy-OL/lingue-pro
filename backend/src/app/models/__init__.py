@@ -19,6 +19,8 @@ from .course_category_link import CourseCategoryLink
 from .course_favorite import CourseFavorite
 from .lesson import Lesson
 from .exercise import Exercise
+from .exercise_attempt import ExerciseAttempt
+from .user_xp_balance import UserXpBalance
 from .course_enrollment import CourseEnrollment
 from .course_favorite import CourseFavorite
 from .course_learning_outcome import CourseLearningOutcome
