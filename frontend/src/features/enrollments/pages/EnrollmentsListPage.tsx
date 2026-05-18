@@ -1,10 +1,194 @@
-import { ComingSoon } from "@/shared/components/ComingSoon";
+import { Link } from "react-router-dom";
+import { BookOpen, Clock, GraduationCap, Layers3, Sparkles } from "lucide-react";
+
+import { useMyEnrollments } from "@/features/enrollments/api";
+import type { CourseEnrollment } from "@/features/enrollments/types";
 
 export function EnrollmentsListPage() {
+  const { data, isLoading, isError, error, isFetching } = useMyEnrollments({
+    page: 1,
+    items_per_page: 24,
+  });
+
+  const enrollments = data?.data ?? [];
+  const activeCount = enrollments.filter((enrollment) => enrollment.status === "enrolled").length;
+  const completedCount = enrollments.filter((enrollment) => enrollment.status === "completed").length;
+  const averageProgress = enrollments.length > 0
+    ? Math.round(enrollments.reduce((total, enrollment) => total + enrollment.progress_percent, 0) / enrollments.length)
+    : 0;
+
   return (
-    <ComingSoon
-      title="Enrollments"
-      description="Student enrollments into courses."
-    />
+    <section className="relative -m-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-background via-primary/5 to-indigo-500/10 p-4 md:-m-6 md:p-6">
+      <div className="pointer-events-none absolute -right-28 top-16 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
+      <div className="pointer-events-none absolute -left-28 top-96 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
+
+      <div className="relative flex flex-col gap-7">
+        <div className="overflow-hidden rounded-[2rem] border border-white/40 bg-card/90 shadow-2xl shadow-primary/10 backdrop-blur">
+          <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-primary to-indigo-600 p-7 text-primary-foreground md:p-10">
+            <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/15 blur-sm" />
+            <div className="absolute -bottom-24 left-16 h-72 w-72 rounded-full bg-cyan-300/15 blur-sm" />
+            <div className="relative grid gap-8 lg:grid-cols-[1fr_360px] lg:items-end">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur">
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  Мої курси
+                </span>
+                <h1 className="mt-5 max-w-4xl text-4xl font-black tracking-tight md:text-6xl">
+                  Курси, на які ти записався
+                </h1>
+                <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 md:text-lg">
+                  Тут зібрані твої активні навчальні маршрути, прогрес проходження та швидкий перехід до матеріалів курсу.
+                </p>
+              </div>
+
+              <div className="rounded-3xl border border-white/25 bg-white/15 p-5 shadow-2xl shadow-black/10 backdrop-blur-xl">
+                <p className="text-sm text-white/75">Середній прогрес</p>
+                <p className="mt-2 text-5xl font-black">{averageProgress}%</p>
+                <div className="mt-4 h-2 rounded-full bg-white/20">
+                  <div className="h-full rounded-full bg-white shadow-lg shadow-white/20" style={{ width: `${averageProgress}%` }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <MetricCard icon={<BookOpen className="h-5 w-5" />} label="Усього курсів" value={String(data?.total_count ?? 0)} />
+            <MetricCard icon={<Sparkles className="h-5 w-5" />} label="Активні" value={String(activeCount)} />
+            <MetricCard icon={<GraduationCap className="h-5 w-5" />} label="Завершені" value={String(completedCount)} />
+            <MetricCard icon={<Layers3 className="h-5 w-5" />} label="Прогрес" value={`${averageProgress}%`} />
+          </div>
+        </div>
+
+        <div className="rounded-[2rem] border border-border/70 bg-card/90 p-6 shadow-xl shadow-primary/5 backdrop-blur md:p-8">
+          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+            <div>
+              <span className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary">
+                Навчання
+              </span>
+              <h2 className="mt-4 text-2xl font-black tracking-tight md:text-3xl">Мої записані курси</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Продовжуй навчання з того місця, де зупинився.
+              </p>
+            </div>
+            {isFetching && !isLoading ? <span className="text-sm text-muted-foreground">Оновлюю список...</span> : null}
+          </div>
+
+          {isLoading ? (
+            <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="h-72 animate-pulse rounded-3xl bg-muted/70" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="mt-7 rounded-3xl border border-destructive/20 bg-destructive/10 p-6 text-sm font-medium text-destructive">
+              {error.message}
+            </div>
+          ) : enrollments.length === 0 ? (
+            <div className="mt-7 rounded-3xl border border-dashed bg-background/70 p-10 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <BookOpen className="h-7 w-7" />
+              </div>
+              <h3 className="mt-4 text-xl font-bold">Ти ще не записався на курси</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                Обери курс у каталозі та почни навчання. Після запису він з’явиться на цій сторінці.
+              </p>
+              <Link
+                to="/courses"
+                className="mt-5 inline-flex h-11 items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
+              >
+                Перейти до каталогу
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {enrollments.map((enrollment) => (
+                <EnrollmentCard key={enrollment.id} enrollment={enrollment} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
+  const course = enrollment.course;
+  const progress = Math.min(Math.max(enrollment.progress_percent, 0), 100);
+
+  return (
+    <article className="group overflow-hidden rounded-3xl border border-border/70 bg-background/80 shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10">
+      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary to-indigo-600">
+        {course.image_url ? (
+          <img
+            src={course.image_url}
+            alt={course.title}
+            className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+        <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+          <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur">
+            Level {course.level}
+          </span>
+          <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur">
+            {enrollment.status}
+          </span>
+        </div>
+        <h3 className="absolute bottom-4 left-4 right-4 line-clamp-2 text-xl font-black leading-6 text-white">
+          {course.title}
+        </h3>
+      </div>
+
+      <div className="p-5">
+        <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{course.description}</p>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <SmallInfo icon={<Clock className="h-4 w-4" />} label="Тривалість" value={`${course.estimated_hours} год.`} />
+          <SmallInfo icon={<Sparkles className="h-4 w-4" />} label="Складність" value={`${course.difficulty_score}/10`} />
+        </div>
+
+        <div className="mt-5">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+            <span className="text-muted-foreground">Прогрес проходження</span>
+            <span>{progress}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-muted">
+            <div className="h-full rounded-full bg-gradient-to-r from-primary to-indigo-600 shadow-sm" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+
+        <Link
+          to={`/courses/${course.id}/learn`}
+          className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
+        >
+          Розпочати курс
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function MetricCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-gradient-to-br from-background to-muted/40 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="rounded-xl bg-primary/10 p-2 text-primary shadow-sm transition group-hover:bg-primary group-hover:text-primary-foreground">{icon}</div>
+      <div>
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="text-lg font-semibold">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function SmallInfo({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-border/70 bg-muted/30 p-3">
+      <div className="flex items-center gap-2 text-primary">
+        {icon}
+        <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+      </div>
+      <p className="mt-1 text-sm font-bold">{value}</p>
+    </div>
   );
 }
