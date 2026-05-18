@@ -15,7 +15,7 @@ import { LoginPage, RegisterPage, VerifyEmailPage } from "@/features/auth";
 import { DashboardPage } from "@/features/dashboard";
 import { UsersListPage, ProfilePage } from "@/features/users";
 import { TeachersListPage } from "@/features/teachers";
-import { CoursesListPage, CourseDetailPage } from "@/features/courses";
+import { CoursesListPage, CourseDetailPage, CourseLearnPage } from "@/features/courses";
 import { EnrollmentsListPage } from "@/features/enrollments";
 import { LessonsListPage } from "@/features/lessons";
 import { ExercisesListPage } from "@/features/exercises";
@@ -59,6 +59,7 @@ export function AppRouter() {
           <Route path="courses">
             <Route index element={<CoursesListPage />} />
             <Route path=":id" element={<CourseDetailPage />} />
+            <Route path=":id/learn" element={<CourseLearnPage />} />
           </Route>
 
           <Route path="lessons" element={<LessonsListPage />} />
