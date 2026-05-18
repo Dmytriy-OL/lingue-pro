@@ -20,6 +20,13 @@ class ExerciseAttemptCreate(ExerciseAttemptBase):
     pass
 
 
+class ExerciseAttemptSubmit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: str | None = None
+    time_spent_seconds: Annotated[int | None, Field(default=None, ge=0, le=86400)] = None
+
+
 class ExerciseAttemptCreateInternal(ExerciseAttemptCreate):
     pass
 
@@ -41,6 +48,8 @@ class ExerciseAttemptUpdateInternal(ExerciseAttemptUpdate):
 
 class ExerciseAttemptRead(ExerciseAttemptBase, TimestampSchema):
     id: int
+    awarded_xp: int = 0
+    user_total_xp: int = 0
     model_config = ConfigDict(from_attributes=True)
 
 
