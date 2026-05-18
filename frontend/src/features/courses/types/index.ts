@@ -39,8 +39,16 @@ export interface ExercisePreview {
   prompt: string;
   exercise_type: string;
   content_type: string;
+  audio_url?: string | null;
+  video_url?: string | null;
+  image_url?: string | null;
+  options_json?: string | null;
+  correct_answer?: string | null;
+  explanation?: string | null;
+  time_limit_seconds?: number | null;
   points: number;
   position: number;
+  is_completed?: boolean;
 }
 
 export interface LessonPreview {
@@ -68,6 +76,7 @@ export interface CourseDetails extends Course {
   lessons: LessonPreview[];
   units?: CourseUnitPreview[];
   learning_outcomes?: CourseLearningOutcome[];
+  user_total_xp?: number;
 }
 
 export interface CourseUnitPreview {
@@ -76,7 +85,22 @@ export interface CourseUnitPreview {
   title: string;
   description?: string | null;
   position: number;
+  is_locked?: boolean;
+  is_completed?: boolean;
   lessons: LessonPreview[];
+}
+
+export interface ExerciseAttempt {
+  id: number;
+  user_id: number;
+  exercise_id: number;
+  answer?: string | null;
+  is_correct?: boolean | null;
+  score: number;
+  awarded_xp?: number;
+  user_total_xp?: number;
+  time_spent_seconds?: number | null;
+  created_at: string;
 }
 
 export interface CourseCatalogParams {
