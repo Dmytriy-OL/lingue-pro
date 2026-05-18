@@ -18,6 +18,7 @@ export const endpoints = {
   users: {
     list: `${API_PREFIX}/users`,
     me: `${API_PREFIX}/users/me`,
+    dashboardStats: `${API_PREFIX}/users/me/dashboard-stats`,
     byId: (id: number | string) => `${API_PREFIX}/users/${id}`,
   },
   teachers: {
@@ -31,7 +32,9 @@ export const endpoints = {
     byId: (id: number | string) => `${API_PREFIX}/courses/${id}`,
     details: (id: number | string) => `${API_PREFIX}/courses/${id}/details`,
     image: (id: number | string) => `${API_PREFIX}/courses/${id}/image`,
+    exerciseAttempt: (exerciseId: number | string) => `${API_PREFIX}/courses/exercises/${exerciseId}/attempts`,
     enroll: (id: number | string) => `${API_PREFIX}/courses/${id}/enroll`,
+    meEnrollments: `${API_PREFIX}/courses/me/enrollments`,
   },
   posts: {
     list: `${API_PREFIX}/posts`,
