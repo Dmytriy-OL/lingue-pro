@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, GraduationCap, Layers3, Sparkles } from "lucide-react";
+import { BookOpen, Clock, GraduationCap, Layers3, Sparkles, Trash2 } from "lucide-react";
 
-import { useMyEnrollments } from "@/features/enrollments/api";
+import { useMyEnrollments, useUnenrollCourse } from "@/features/enrollments/api";
 import type { CourseEnrollment } from "@/features/enrollments/types";
 
 export function EnrollmentsListPage() {
@@ -115,10 +115,16 @@ export function EnrollmentsListPage() {
 function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
   const course = enrollment.course;
   const progress = Math.min(Math.max(enrollment.progress_percent, 0), 100);
+  const { mutate: unenroll, isPending, isSuccess } = useUnenrollCourse();
+
+  // Instantly hide the card once the unsubscribe request succeeds
+  if (isSuccess) {
+    return null;
+  }
 
   return (
-    <article className="group overflow-hidden rounded-3xl border border-border/70 bg-background/80 shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10">
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary to-indigo-600">
+    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border/70 bg-background/80 shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10">
+      <div className="relative h-44 shrink-0 overflow-hidden bg-gradient-to-br from-primary to-indigo-600">
         {course.image_url ? (
           <img
             src={course.image_url}
@@ -140,30 +146,47 @@ function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
         </h3>
       </div>
 
-      <div className="p-5">
+      <div className="flex flex-1 flex-col p-5">
         <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{course.description}</p>
 
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <SmallInfo icon={<Clock className="h-4 w-4" />} label="Тривалість" value={`${course.estimated_hours} год.`} />
-          <SmallInfo icon={<Sparkles className="h-4 w-4" />} label="Складність" value={`${course.difficulty_score}/10`} />
-        </div>
-
-        <div className="mt-5">
-          <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-            <span className="text-muted-foreground">Прогрес проходження</span>
-            <span>{progress}%</span>
+        <div className="mt-auto pt-5">
+          <div className="grid grid-cols-2 gap-3">
+            <SmallInfo icon={<Clock className="h-4 w-4" />} label="Тривалість" value={`${course.estimated_hours} год.`} />
+            <SmallInfo icon={<Sparkles className="h-4 w-4" />} label="Складність" value={`${course.difficulty_score}/10`} />
           </div>
-          <div className="h-2 rounded-full bg-muted">
-            <div className="h-full rounded-full bg-gradient-to-r from-primary to-indigo-600 shadow-sm" style={{ width: `${progress}%` }} />
+
+          <div className="mt-5">
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+              <span className="text-muted-foreground">Прогрес проходження</span>
+              <span>{progress}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-muted">
+              <div className="h-full rounded-full bg-gradient-to-r from-primary to-indigo-600 shadow-sm" style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Ви точно хочете відписатися від курсу?")) {
+                  unenroll(course.id);
+                }
+              }}
+              disabled={isPending}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-destructive/20 bg-destructive/10 text-destructive transition hover:bg-destructive hover:text-white disabled:opacity-50"
+              title="Відписатися від курсу"
+            >
+              <Trash2 className="h-5 w-5" />
+            </button>
+            <Link
+              to={`/courses/${course.id}/learn`}
+              className="inline-flex h-11 w-full items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
+            >
+              Розпочати курс
+            </Link>
           </div>
         </div>
-
-        <Link
-          to={`/courses/${course.id}/learn`}
-          className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
-        >
-          Розпочати курс
-        </Link>
       </div>
     </article>
   );
