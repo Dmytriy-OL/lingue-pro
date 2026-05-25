@@ -16,7 +16,7 @@ export const endpoints = {
     teacher: `${API_PREFIX}/teacher`,
   },
   users: {
-    list: `${API_PREFIX}/users`,
+    list: `${API_PREFIX}/users/users`,
     me: `${API_PREFIX}/users/me`,
     dashboardStats: `${API_PREFIX}/users/me/dashboard-stats`,
     byId: (id: number | string) => `${API_PREFIX}/users/${id}`,
