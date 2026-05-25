@@ -1,4 +1,4 @@
-﻿import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   BookOpen,
@@ -141,11 +141,10 @@ export function CourseDetailPage() {
                 type="button"
                 onClick={handleEnroll}
                 disabled={enrollCourse.isPending || Boolean(enrollCourse.data)}
-                className={`mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold shadow-lg transition hover:-translate-y-0.5 disabled:opacity-90 ${
-                  enrollCourse.data
+                className={`mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold shadow-lg transition hover:-translate-y-0.5 disabled:opacity-90 ${enrollCourse.data
                     ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
                     : "bg-white text-primary shadow-white/20 hover:bg-white/90"
-                }`}
+                  }`}
               >
                 <CheckCircle2 className="h-5 w-5" />
                 {enrollCourse.data ? "Ви записані на курс" : enrollCourse.isPending ? "Записуємо..." : "Записатися на курс"}
