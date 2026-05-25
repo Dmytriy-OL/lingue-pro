@@ -100,6 +100,7 @@ export function useEnrollCourse() {
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: coursesQueryKeys.all });
       qc.invalidateQueries({ queryKey: coursesQueryKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: ["enrollments"] });
     },
   });
 }
