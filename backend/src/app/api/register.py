@@ -13,7 +13,7 @@ from ..core.security import get_password_hash, generate_email_verification_token
 from ..core.utils.email import send_verification_email
 
 from ..crud.crud_teachers import crud_teachers
-from ..crud.crud_tier import crud_tiers
+
 from ..crud.crud_users import crud_users
 
 from ..schemas.auth import UserRegister, TeacherRegister
@@ -41,8 +41,7 @@ async def register_user(
             raise DuplicateValueException(detail="Verification link already sent. Check your inbox.")
 
     verification_token = await generate_email_verification_token()
-    default_tier = await crud_tiers.get(db=db, name="free")
-    default_tier_id = default_tier["id"] if default_tier else None
+    default_tier_id = 1
 
     create_user = UserCreateInternal(
         name=form_data.name,
@@ -78,8 +77,7 @@ async def register_teacher(
             raise DuplicateValueException(detail="Verification link already sent. Check your inbox.")
 
     verification_token = await generate_email_verification_token()
-    default_tier = await crud_tiers.get(db=db, name="free")
-    default_tier_id = default_tier["id"] if default_tier else None
+    default_tier_id = 1
 
     create_teacher = TeacherCreateInternal(
         name=form_data.name,
