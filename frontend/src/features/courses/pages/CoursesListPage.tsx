@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -235,7 +235,7 @@ export function CoursesListPage() {
   );
 }
 
-function CourseCard({ course }: { course: Course }) {
+export function CourseCard({ course }: { course: Course }) {
   return (
     <article className="group flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
       <div className="relative h-36 overflow-hidden bg-gradient-to-br from-primary via-blue-500 to-indigo-600 p-5 text-primary-foreground">
