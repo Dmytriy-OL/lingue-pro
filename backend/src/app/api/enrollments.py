@@ -126,9 +126,9 @@ async def cancel_course_enrollment(
         .where(CourseEnrollment.course_id == course_id)
     )
     enrollment = result.scalar_one_or_none()
-    if enrollment is None or enrollment.status == EnrollmentStatus.CANCELLED:
+    if enrollment is None:
         raise NotFoundException("Enrollment not found")
 
-    enrollment.status = EnrollmentStatus.CANCELLED
+    await db.delete(enrollment)
     await db.commit()
-    return {"message": "Enrollment cancelled"}
+    return {"message": "Enrollment deleted"}
