@@ -27,6 +27,7 @@ class UserRead(BaseModel):
     surname: Optional[str] = Field(None, min_length=2, max_length=30, examples=["Ivanov"])
 
     profile_image_url: str
+    total_xp: int = 0
 
     model_config = {"from_attributes": True}
 
