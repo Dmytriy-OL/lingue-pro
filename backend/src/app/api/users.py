@@ -24,6 +24,7 @@ from ..models.course import Course
 from ..models.course_enrollment import CourseEnrollment
 from ..models.enums import EnrollmentStatus
 from ..models.exercise_attempt import ExerciseAttempt
+from ..models.user import User
 from ..models.user_xp_balance import UserXpBalance
 from ..schemas.language import UserLanguageCreate, UserLanguageCreateInternal, UserLanguageUpdate
 from ..schemas.teacher import TeacherRead
@@ -293,15 +294,27 @@ async def read_user_tier(
 async def read_users(
         request: Request, db: Annotated[AsyncSession, Depends(async_get_db)], page: int = 1, items_per_page: int = 10
 ) -> dict:
-    users_data = await crud_users.get_multi(
-        db=db,
-        offset=compute_offset(page, items_per_page),
-        limit=items_per_page,
-        is_deleted=False,
+    stmt = (
+        select(User, func.coalesce(UserXpBalance.total_xp, 0).label("total_xp_val"))
+        .outerjoin(UserXpBalance, User.id == UserXpBalance.user_id)
+        .where(User.is_deleted == False)
+        .order_by(func.coalesce(UserXpBalance.total_xp, 0).desc())
     )
 
-    response: dict[str, Any] = paginated_response(crud_data=users_data, page=page, items_per_page=items_per_page)
-    return response
+    count_stmt = select(func.count()).select_from(User).where(User.is_deleted == False)
+    total_count = await db.scalar(count_stmt)
+
+    stmt = stmt.offset(compute_offset(page, items_per_page)).limit(items_per_page)
+    result = await db.execute(stmt)
+
+    data = []
+    for user_obj, total_xp_val in result:
+        user_dict = UserRead.model_validate(user_obj).model_dump()
+        user_dict["total_xp"] = total_xp_val
+        data.append(user_dict)
+
+    users_data = {"data": data, "total_count": total_count}
+    return paginated_response(crud_data=users_data, page=page, items_per_page=items_per_page)
 
 
 @router.delete("/db_user/{username}", dependencies=[Depends(get_current_superuser)])
