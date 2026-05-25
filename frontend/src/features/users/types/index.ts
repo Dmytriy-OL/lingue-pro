@@ -5,6 +5,7 @@ export interface User {
   surname: string | null;
   profile_image_url: string;
   tier_id: number | null;
+  total_xp: number;
   is_superuser?: boolean;
 }
 
