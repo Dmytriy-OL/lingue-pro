@@ -25,5 +25,8 @@ from .course_enrollment import CourseEnrollment
 from .course_favorite import CourseFavorite
 from .course_learning_outcome import CourseLearningOutcome
 from .enums import EnrollmentStatus
+from .enums import SubscriptionStatus
 from .streak import Streak
+from .user_tier_subscription import UserTierSubscription
+from .user_friendship import UserFriendship
 from ..core.db.token_blacklist import TokenBlacklist
