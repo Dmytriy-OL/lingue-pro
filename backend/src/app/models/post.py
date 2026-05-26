@@ -2,7 +2,7 @@ import uuid as uuid_pkg
 from datetime import UTC, datetime
 
 from sqlalchemy import UUID, DateTime, ForeignKey, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from uuid6 import uuid7
 
 from ..core.db.database import Base
@@ -12,7 +12,8 @@ class Post(Base):
     __tablename__ = "post"
 
     id: Mapped[int] = mapped_column("id", autoincrement=True, nullable=False, unique=True, primary_key=True, init=False)
-    created_by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), index=True, nullable=True)
+    created_by_teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id"), index=True, nullable=True)
     title: Mapped[str] = mapped_column(String(30))
     text: Mapped[str] = mapped_column(String(63206))
     uuid: Mapped[uuid_pkg.UUID] = mapped_column(UUID(as_uuid=True), default_factory=uuid7, unique=True)
@@ -22,3 +23,6 @@ class Post(Base):
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     is_deleted: Mapped[bool] = mapped_column(default=False, index=True)
+
+    created_by_user: Mapped["User"] = relationship(foreign_keys=[created_by_user_id], init=False)
+    created_by_teacher: Mapped["Teacher"] = relationship(foreign_keys=[created_by_teacher_id], init=False)
