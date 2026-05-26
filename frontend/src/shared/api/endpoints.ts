@@ -18,6 +18,10 @@ export const endpoints = {
   users: {
     list: `${API_PREFIX}/users/users`,
     me: `${API_PREFIX}/users/me`,
+    friends: `${API_PREFIX}/users/me/friends`,
+    friendRequests: `${API_PREFIX}/users/me/friend-requests`,
+    addFriend: (id: number | string) => `${API_PREFIX}/users/${id}/friends`,
+    removeFriend: (id: number | string) => `${API_PREFIX}/users/${id}/friends`,
     dashboardStats: `${API_PREFIX}/users/me/dashboard-stats`,
     byId: (id: number | string) => `${API_PREFIX}/users/${id}`,
   },
@@ -43,6 +47,8 @@ export const endpoints = {
   tiers: {
     list: `${API_PREFIX}/tiers`,
     byId: (id: number | string) => `${API_PREFIX}/tiers/${id}`,
+    purchase: (name: string) => `${API_PREFIX}/tiers/${name}/purchase`,
+    mySubscription: `${API_PREFIX}/tiers/me/subscription`,
   },
   tasks: {
     list: `${API_PREFIX}/tasks`,
