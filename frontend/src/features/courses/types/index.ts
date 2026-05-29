@@ -77,6 +77,9 @@ export interface CourseDetails extends Course {
   units?: CourseUnitPreview[];
   learning_outcomes?: CourseLearningOutcome[];
   user_total_xp?: number;
+  is_enrolled?: boolean;
+  progress_percent?: number;
+  enrollment_status?: string | null;
 }
 
 export interface CourseUnitPreview {
