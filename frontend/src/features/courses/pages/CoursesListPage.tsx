@@ -6,6 +6,7 @@ import {
   Clock,
   Filter,
   GraduationCap,
+  Lock,
   RotateCcw,
   Search,
   SearchX,
@@ -236,9 +237,12 @@ export function CoursesListPage() {
 }
 
 export function CourseCard({ course }: { course: Course }) {
+  const accessLabel = course.is_premium ? "Pro course" : "Free access";
+  const priceLabel = course.is_premium ? "Доступно з Pro" : course.price > 0 ? formatter.format(course.price) : "Безкоштовно";
+
   return (
     <article className="group flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-36 overflow-hidden bg-gradient-to-br from-primary via-blue-500 to-indigo-600 p-5 text-primary-foreground">
+      <div className={`relative h-36 overflow-hidden p-5 text-primary-foreground ${course.is_premium ? "bg-gradient-to-br from-amber-500 via-orange-500 to-indigo-700" : "bg-gradient-to-br from-primary via-blue-500 to-indigo-600"}`}>
         {course.image_url ? (
           <img
             src={course.image_url}
@@ -246,7 +250,7 @@ export function CourseCard({ course }: { course: Course }) {
             className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/45 via-primary/30 to-indigo-700/45" />
+        <div className={`absolute inset-0 ${course.is_premium ? "bg-gradient-to-br from-slate-950/55 via-amber-700/40 to-indigo-900/55" : "bg-gradient-to-br from-slate-950/45 via-primary/30 to-indigo-700/45"}`} />
         <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/15" />
         <div className="absolute -bottom-12 left-8 h-28 w-28 rounded-full bg-white/10" />
         <div className="relative flex items-start justify-between gap-3">
@@ -257,18 +261,24 @@ export function CourseCard({ course }: { course: Course }) {
             {course.level}
           </span>
         </div>
+        {course.is_premium ? (
+          <div className="relative mt-7 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur">
+            <Lock className="h-3.5 w-3.5" />
+            Потрібен Pro для запису
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
             {course.is_premium ? (
-              <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600">
-                Premium
+              <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                {accessLabel}
               </span>
             ) : (
               <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600">
-                Free access
+                {accessLabel}
               </span>
             )}
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
@@ -295,9 +305,15 @@ export function CourseCard({ course }: { course: Course }) {
           <InfoPill icon={<Clock className="h-4 w-4" />} label={`${course.estimated_hours} год.`} />
           <InfoPill
             icon={<BookOpen className="h-4 w-4" />}
-            label={course.price > 0 ? formatter.format(course.price) : "Безкоштовно"}
+            label={priceLabel}
           />
         </div>
+
+        {course.is_premium ? (
+          <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs font-medium leading-5 text-amber-700">
+            Курс можна переглянути, але запис доступний тільки користувачам з Pro тарифом.
+          </p>
+        ) : null}
 
         <Link
           to={`/courses/${course.id}`}
