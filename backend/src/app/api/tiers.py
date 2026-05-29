@@ -1,14 +1,21 @@
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request
 from fastcrud import PaginatedListResponse, compute_offset, paginated_response
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..api.deps.dependencies import get_current_superuser
+from ..api.deps.dependencies import get_current_superuser, get_current_user
 from ..core.db.database import async_get_db
 from ..core.exceptions.http_exceptions import DuplicateValueException, NotFoundException
 from ..crud.crud_tier import crud_tiers
+from ..crud.crud_users import crud_users
+from ..models.enums import SubscriptionStatus
+from ..models.user_tier_subscription import UserTierSubscription
 from ..schemas.tier import TierCreate, TierCreateInternal, TierRead, TierUpdate
+from ..schemas.user_tier_subscription import TierPurchaseRead, TierPurchaseRequest, UserTierSubscriptionRead
 
 router = APIRouter(tags=["tiers"])
 
@@ -48,6 +55,92 @@ async def read_tier(request: Request, name: str, db: Annotated[AsyncSession, Dep
         raise NotFoundException("Tier not found")
 
     return db_tier
+
+
+@router.post("/tiers/{name}/purchase", response_model=TierPurchaseRead)
+async def purchase_tier(
+    request: Request,
+    name: str,
+    purchase: TierPurchaseRequest,
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> dict[str, Any]:
+    db_tier = await crud_tiers.get(db=db, name=name, schema_to_select=TierRead)
+    if db_tier is None:
+        raise NotFoundException("Tier not found")
+
+    now = datetime.now(UTC)
+    expires_at = now + timedelta(days=30)
+    subscription = UserTierSubscription(
+        user_id=current_user["id"],
+        tier_id=db_tier["id"],
+        status=SubscriptionStatus.ACTIVE,
+        payment_provider="mock",
+        payment_reference=f"mock_{uuid4().hex}",
+        amount=19.0 if db_tier["name"].lower() in {"pro", "premium"} else 0.0,
+        currency="USD",
+        started_at=now,
+        expires_at=expires_at,
+    )
+
+    db.add(subscription)
+    await crud_users.update(db=db, object={"tier_id": db_tier["id"]}, id=current_user["id"])
+    await db.commit()
+    await db.refresh(subscription)
+
+    return {
+        "message": f"Mock payment via {purchase.payment_method} completed",
+        "subscription": UserTierSubscriptionRead(
+            id=subscription.id,
+            user_id=subscription.user_id,
+            tier_id=subscription.tier_id,
+            tier_name=db_tier["name"],
+            status=subscription.status,
+            payment_provider=subscription.payment_provider,
+            payment_reference=subscription.payment_reference,
+            amount=subscription.amount,
+            currency=subscription.currency,
+            started_at=subscription.started_at,
+            expires_at=subscription.expires_at,
+            created_at=subscription.created_at,
+        ),
+    }
+
+
+@router.get("/tiers/me/subscription", response_model=UserTierSubscriptionRead | None)
+async def read_my_tier_subscription(
+    request: Request,
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> UserTierSubscriptionRead | None:
+    result = await db.execute(
+        select(UserTierSubscription)
+        .where(UserTierSubscription.user_id == current_user["id"])
+        .order_by(desc(UserTierSubscription.created_at))
+        .limit(1)
+    )
+    subscription = result.scalar_one_or_none()
+    if subscription is None:
+        return None
+
+    db_tier = await crud_tiers.get(db=db, id=subscription.tier_id, schema_to_select=TierRead)
+    if db_tier is None:
+        raise NotFoundException("Tier not found")
+
+    return UserTierSubscriptionRead(
+        id=subscription.id,
+        user_id=subscription.user_id,
+        tier_id=subscription.tier_id,
+        tier_name=db_tier["name"],
+        status=subscription.status,
+        payment_provider=subscription.payment_provider,
+        payment_reference=subscription.payment_reference,
+        amount=subscription.amount,
+        currency=subscription.currency,
+        started_at=subscription.started_at,
+        expires_at=subscription.expires_at,
+        created_at=subscription.created_at,
+    )
 
 
 @router.patch("/tier/{name}", dependencies=[Depends(get_current_superuser)])
