@@ -18,7 +18,7 @@ export function RequireAuth({ children }: RequireAuthProps) {
   const { data: fetchedUser, isLoading: isUserLoading, isError: isUserError } = useCurrentUser();
 
   useEffect(() => {
-    if (fetchedUser && (!user || user.id !== fetchedUser.id)) {
+    if (fetchedUser && (!user || JSON.stringify(user) !== JSON.stringify(fetchedUser))) {
       setUser(fetchedUser);
     }
   }, [fetchedUser, user, setUser]);
