@@ -22,7 +22,9 @@ from ..models.course_favorite import CourseFavorite
 from ..models.course_unit import CourseUnit
 from ..models.exercise import Exercise
 from ..models.exercise_attempt import ExerciseAttempt
-from ..models.enums import CourseStatus
+from ..models.course_enrollment import CourseEnrollment
+from ..models.user_certificate import UserCertificate
+from ..models.enums import CourseStatus, EnrollmentStatus
 from ..models.lesson import Lesson
 from ..models.user_language import UserLanguage
 from ..models.user_xp_balance import UserXpBalance
@@ -392,6 +394,17 @@ async def read_course_details_for_student(
     completed_exercise_ids = set(attempt_rows.scalars().all())
     xp_balance_result = await db.execute(select(UserXpBalance).where(UserXpBalance.user_id == current_user["id"]))
     xp_balance = xp_balance_result.scalar_one_or_none()
+
+    enrollment_result = await db.execute(
+        select(CourseEnrollment)
+        .where(CourseEnrollment.user_id == current_user["id"])
+        .where(CourseEnrollment.course_id == course_id)
+    )
+    enrollment = enrollment_result.scalar_one_or_none()
+    is_enrolled = enrollment is not None and enrollment.status != EnrollmentStatus.CANCELLED
+    progress_percent = enrollment.progress_percent if enrollment is not None else 0
+    enrollment_status = enrollment.status if enrollment is not None else None
+
     previous_units_completed = True
 
     lessons = [
@@ -443,6 +456,9 @@ async def read_course_details_for_student(
         units=units,
         learning_outcomes=course.learning_outcomes,
         user_total_xp=xp_balance.total_xp if xp_balance is not None else 0,
+        is_enrolled=is_enrolled,
+        progress_percent=progress_percent,
+        enrollment_status=enrollment_status,
     )
 
 
@@ -491,6 +507,74 @@ async def submit_exercise_attempt(
         xp_balance.total_xp += awarded_xp
         await db.commit()
         await db.refresh(xp_balance)
+
+    # Calculate course progress and generate certificate if progress is 100%
+    if is_correct:
+        # Find the course associated with this exercise
+        exercise_db_row = await db.execute(
+            select(Exercise.lesson_id, Lesson.course_id)
+            .join(Lesson, Lesson.id == Exercise.lesson_id)
+            .where(Exercise.id == exercise_id)
+        )
+        exercise_info = exercise_db_row.first()
+        if exercise_info is not None:
+            course_id = exercise_info.course_id
+            
+            # Fetch all exercise IDs for this course
+            course_exercises_res = await db.execute(
+                select(Exercise.id)
+                .join(Lesson, Lesson.id == Exercise.lesson_id)
+                .where(Lesson.course_id == course_id)
+            )
+            all_course_exercise_ids = {r for r in course_exercises_res.scalars().all()}
+            
+            # Fetch completed exercise IDs for this user in this course
+            completed_res = await db.execute(
+                select(ExerciseAttempt.exercise_id)
+                .join(Exercise, Exercise.id == ExerciseAttempt.exercise_id)
+                .join(Lesson, Lesson.id == Exercise.lesson_id)
+                .where(
+                    Lesson.course_id == course_id,
+                    ExerciseAttempt.user_id == current_user["id"],
+                    ExerciseAttempt.is_correct.is_(True)
+                )
+            )
+            completed_exercise_ids = {r for r in completed_res.scalars().all()}
+            # Add the current correct exercise just in case the attempt transaction is not yet synced in the above SELECT
+            completed_exercise_ids.add(exercise_id)
+            
+            # Calculate progress percent
+            if all_course_exercise_ids:
+                progress_percent = int((len(completed_exercise_ids & all_course_exercise_ids) / len(all_course_exercise_ids)) * 100)
+            else:
+                progress_percent = 100
+            
+            progress_percent = min(max(progress_percent, 0), 100)
+            
+            # Update CourseEnrollment
+            enrollment_result = await db.execute(
+                select(CourseEnrollment)
+                .where(CourseEnrollment.user_id == current_user["id"])
+                .where(CourseEnrollment.course_id == course_id)
+            )
+            enrollment = enrollment_result.scalar_one_or_none()
+            if enrollment is not None:
+                enrollment.progress_percent = progress_percent
+                if progress_percent == 100:
+                    enrollment.status = EnrollmentStatus.COMPLETED
+                    
+                    # Auto-generate UserCertificate if not already exists
+                    cert_res = await db.execute(
+                        select(UserCertificate)
+                        .where(UserCertificate.user_id == current_user["id"])
+                        .where(UserCertificate.course_id == course_id)
+                    )
+                    cert = cert_res.scalar_one_or_none()
+                    if cert is None:
+                        db.add(UserCertificate(user_id=current_user["id"], course_id=course_id))
+                
+                await db.commit()
+
     attempt_payload = ExerciseAttemptRead.model_validate(created_attempt).model_dump()
     return ExerciseAttemptRead(
         **attempt_payload,
@@ -515,6 +599,29 @@ async def upload_course_image(
     image_url = await upload_file_to_r2(image, str(course_id), "course-images")
     await crud_courses.update(db=db, object={"image_url": image_url}, id=course_id)
     return {"message": "Course image uploaded", "image_url": image_url}
+
+
+@router.post("/{course_id}/certificate-file", dependencies=[Depends(get_current_superuser)])
+async def upload_course_certificate_file(
+    request: Request,
+    course_id: int,
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+    file: UploadFile = File(...),
+) -> dict[str, str]:
+    if not file.content_type:
+        raise BadRequestException("File content type is required")
+    if not (file.content_type.startswith("image/") or file.content_type == "application/pdf"):
+        raise BadRequestException("Expected an image or PDF file")
+
+    result = await db.execute(select(Course).where(Course.id == course_id))
+    db_course = result.scalar_one_or_none()
+    if db_course is None:
+        raise NotFoundException("Course not found")
+
+    certificate_url = await upload_file_to_r2(file, str(course_id), "course-certificates")
+    db_course.certificate_url = certificate_url
+    await db.commit()
+    return {"message": "Course certificate file uploaded", "certificate_url": certificate_url}
 
 
 @router.get("/{course_id}", response_model=CourseRead)
