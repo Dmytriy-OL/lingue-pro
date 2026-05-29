@@ -3,10 +3,10 @@ from typing import Annotated, Any, Union
 
 from fastapi import APIRouter, Depends, Request, UploadFile
 from fastcrud import PaginatedListResponse, compute_offset, paginated_response
-from sqlalchemy import distinct, func, select
+from sqlalchemy import and_, distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from ..api.deps.dependencies import get_current_superuser, get_current_user, get_optional_user
 
-from ..api.deps.dependencies import get_current_superuser, get_current_user
 from ..core.config import settings
 from ..core.db.database import async_get_db
 from ..core.db.enams import LanguageLevel, StudyGoal
@@ -18,6 +18,7 @@ from ..core.services.r2_service import upload_image_to_r2, delete_image_from_r2
 from ..crud.crud_rate_limit import crud_rate_limits
 from ..crud.crud_teachers import crud_teachers
 from ..crud.crud_tier import crud_tiers
+from ..crud.crud_user_friendship import crud_user_friendships, UserFriendshipCreate
 from ..crud.crud_user_languages import crud_user_languages
 from ..crud.crud_users import crud_users
 from ..models.course import Course
@@ -25,11 +26,13 @@ from ..models.course_enrollment import CourseEnrollment
 from ..models.enums import EnrollmentStatus
 from ..models.exercise_attempt import ExerciseAttempt
 from ..models.user import User
+from ..models.user_friendship import UserFriendship
 from ..models.user_xp_balance import UserXpBalance
 from ..schemas.language import UserLanguageCreate, UserLanguageCreateInternal, UserLanguageUpdate
 from ..schemas.teacher import TeacherRead
 from ..schemas.tier import TierRead
 from ..schemas.user import UserDashboardStatsRead, UserRead, UserTierUpdate, UserUpdate, UserPasswordUpdate, UserDelete, UserDeleteInternal
+from ..schemas.user_friendship import FriendRead, FriendshipRead
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -115,6 +118,146 @@ async def read_my_dashboard_stats(
 @router.get("/me", response_model=UserRead)
 async def read_current_profile(current_user: Annotated[dict, Depends(get_current_user)], ) -> dict:
     return current_user
+
+
+@router.get("/me/friends", response_model=list[FriendRead])
+async def read_my_friends(
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> list[dict]:
+    user_id = current_user["id"]
+    stmt = (
+        select(UserFriendship, User, func.coalesce(UserXpBalance.total_xp, 0).label("total_xp_val"))
+        .join(User, User.id == UserFriendship.friend_id)
+        .outerjoin(UserXpBalance, User.id == UserXpBalance.user_id)
+        .where(UserFriendship.user_id == user_id, UserFriendship.status == "accepted", User.is_deleted == False)
+        .order_by(UserFriendship.created_at.desc())
+    )
+    result = await db.execute(stmt)
+
+    friends = []
+    for friendship, friend, total_xp_val in result:
+        friend_dict = UserRead.model_validate(friend).model_dump()
+        friend_dict["total_xp"] = total_xp_val
+        friend_dict["friendship_id"] = friendship.id
+        friend_dict["friendship_status"] = friendship.status
+        friend_dict["friends_since"] = friendship.created_at
+        friends.append(friend_dict)
+    return friends
+
+
+@router.get("/me/friend-requests", response_model=list[FriendRead])
+async def read_my_friend_requests(
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> list[dict]:
+    user_id = current_user["id"]
+    stmt = (
+        select(UserFriendship, User, func.coalesce(UserXpBalance.total_xp, 0).label("total_xp_val"))
+        .join(User, User.id == UserFriendship.user_id)
+        .outerjoin(UserXpBalance, User.id == UserXpBalance.user_id)
+        .where(UserFriendship.friend_id == user_id, UserFriendship.status == "pending", User.is_deleted == False)
+        .order_by(UserFriendship.created_at.desc())
+    )
+    result = await db.execute(stmt)
+
+    requests = []
+    for friendship, requester, total_xp_val in result:
+        req_dict = UserRead.model_validate(requester).model_dump()
+        req_dict["total_xp"] = total_xp_val
+        req_dict["friendship_id"] = friendship.id
+        req_dict["friendship_status"] = "incoming"
+        req_dict["friends_since"] = friendship.created_at
+        requests.append(req_dict)
+    return requests
+
+
+@router.post("/{friend_id}/friends", response_model=FriendshipRead)
+async def add_friend(
+        friend_id: int,
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> UserFriendship:
+    user_id = current_user["id"]
+    if user_id == friend_id:
+        raise BadRequestException("You cannot add yourself as a friend")
+
+    friend = await crud_users.get(db=db, id=friend_id, is_deleted=False)
+    if friend is None:
+        raise NotFoundException("User not found")
+
+    # Check if a friendship record already exists where current_user is the requester
+    my_request = await db.scalar(
+        select(UserFriendship).where(
+            UserFriendship.user_id == user_id,
+            UserFriendship.friend_id == friend_id
+        )
+    )
+
+    # Check if a friendship record already exists where the other user is the requester
+    their_request = await db.scalar(
+        select(UserFriendship).where(
+            UserFriendship.user_id == friend_id,
+            UserFriendship.friend_id == user_id
+        )
+    )
+
+    # Case 1: They are already mutual friends (both records exist and status is accepted)
+    if my_request and their_request and my_request.status == "accepted" and their_request.status == "accepted":
+        return my_request
+
+    # Case 2: Current user has already sent a pending request
+    if my_request and my_request.status == "pending":
+        return my_request
+
+    # Case 3: The other user sent a pending request, and current user is accepting it!
+    if their_request and their_request.status == "pending":
+        # Accept their request
+        their_request.status = "accepted"
+        
+        # Create my corresponding accepted record if it doesn't exist
+        if not my_request:
+            my_request = await crud_user_friendships.create(
+                db=db,
+                object=UserFriendshipCreate(user_id=user_id, friend_id=friend_id, status="accepted"),
+            )
+        else:
+            my_request.status = "accepted"
+            
+        await db.commit()
+        return my_request
+
+    # Case 4: No previous requests exist. Create a new pending request from current user
+    new_request = await crud_user_friendships.create(
+        db=db,
+        object=UserFriendshipCreate(user_id=user_id, friend_id=friend_id, status="pending"),
+    )
+    return new_request
+
+
+@router.delete("/{friend_id}/friends", response_model=MessageOut)
+async def remove_friend(
+        friend_id: int,
+        current_user: Annotated[dict, Depends(get_current_user)],
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> dict[str, str]:
+    user_id = current_user["id"]
+    friendships = await db.execute(
+        select(UserFriendship).where(
+            or_(
+                and_(UserFriendship.user_id == user_id, UserFriendship.friend_id == friend_id),
+                and_(UserFriendship.user_id == friend_id, UserFriendship.friend_id == user_id),
+            )
+        )
+    )
+    rows = friendships.scalars().all()
+    if not rows:
+        raise NotFoundException("Friendship not found")
+
+    for row in rows:
+        await db.delete(row)
+    await db.commit()
+    return {"message": "Friend removed"}
 
 
 @router.patch("/me", response_model=MessageOut)
@@ -292,25 +435,64 @@ async def read_user_tier(
 
 @router.get("/users", response_model=PaginatedListResponse[UserRead])
 async def read_users(
-        request: Request, db: Annotated[AsyncSession, Depends(async_get_db)], page: int = 1, items_per_page: int = 10
+        request: Request,
+        db: Annotated[AsyncSession, Depends(async_get_db)],
+        page: int = 1,
+        items_per_page: int = 10,
+        search: str | None = None,
 ) -> dict:
+    filters = [User.is_deleted == False]
+    if search:
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                User.name.ilike(pattern),
+                User.surname.ilike(pattern),
+                User.email.ilike(pattern),
+            )
+        )
+
     stmt = (
         select(User, func.coalesce(UserXpBalance.total_xp, 0).label("total_xp_val"))
         .outerjoin(UserXpBalance, User.id == UserXpBalance.user_id)
-        .where(User.is_deleted == False)
+        .where(*filters)
         .order_by(func.coalesce(UserXpBalance.total_xp, 0).desc())
     )
 
-    count_stmt = select(func.count()).select_from(User).where(User.is_deleted == False)
+    count_stmt = select(func.count()).select_from(User).where(*filters)
     total_count = await db.scalar(count_stmt)
 
     stmt = stmt.offset(compute_offset(page, items_per_page)).limit(items_per_page)
     result = await db.execute(stmt)
 
+    # Fetch friendship status if current user is logged in
+    current_user = await get_optional_user(request, db)
+    friendship_statuses = {}
+    if current_user:
+        user_id = current_user["id"]
+        friendships_stmt = select(UserFriendship).where(
+            or_(
+                UserFriendship.user_id == user_id,
+                UserFriendship.friend_id == user_id
+            )
+        )
+        friendships_res = await db.execute(friendships_stmt)
+        friendships = friendships_res.scalars().all()
+        for f in friendships:
+            if f.status == "accepted":
+                other_id = f.friend_id if f.user_id == user_id else f.user_id
+                friendship_statuses[other_id] = "accepted"
+            elif f.status == "pending":
+                if f.user_id == user_id:
+                    friendship_statuses[f.friend_id] = "pending"
+                else:
+                    friendship_statuses[f.user_id] = "incoming"
+
     data = []
     for user_obj, total_xp_val in result:
         user_dict = UserRead.model_validate(user_obj).model_dump()
         user_dict["total_xp"] = total_xp_val
+        user_dict["friendship_status"] = friendship_statuses.get(user_obj.id, "none")
         data.append(user_dict)
 
     users_data = {"data": data, "total_count": total_count}

@@ -29,6 +29,7 @@ class UserRead(BaseModel):
     profile_image_url: str
     tier_id: int | None = None
     total_xp: int = 0
+    level: int = 1
     friendship_status: Optional[str] = None
 
     model_config = {"from_attributes": True}
