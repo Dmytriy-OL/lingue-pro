@@ -17,8 +17,6 @@ import { UsersListPage, ProfilePage } from "@/features/users";
 import { TeachersListPage } from "@/features/teachers";
 import { CoursesListPage, CourseDetailPage, CourseLearnPage } from "@/features/courses";
 import { EnrollmentsListPage } from "@/features/enrollments";
-import { LessonsListPage } from "@/features/lessons";
-import { ExercisesListPage } from "@/features/exercises";
 import { CertificatesListPage, CertificateVerifyPage } from "@/features/certificates";
 import { PostsListPage } from "@/features/posts";
 import { LanguagesListPage } from "@/features/languages";
@@ -63,8 +61,6 @@ export function AppRouter() {
             <Route path=":id/learn" element={<CourseLearnPage />} />
           </Route>
 
-          <Route path="lessons" element={<LessonsListPage />} />
-          <Route path="exercises" element={<ExercisesListPage />} />
           <Route path="enrollments" element={<EnrollmentsListPage />} />
           <Route path="teachers" element={<TeachersListPage />} />
           <Route path="certificates" element={<CertificatesListPage />} />
