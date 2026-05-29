@@ -19,11 +19,13 @@ import {
   Sparkles,
   Target,
   Trophy,
+  Award,
   XCircle,
   Zap,
 } from "lucide-react";
 
 import { useCourse, useSubmitExerciseAttempt } from "@/features/courses/api";
+import { useCourseCertificate } from "@/features/certificates/api";
 import type { ExercisePreview, LessonPreview } from "@/features/courses/types";
 
 interface LearnTopic {
@@ -170,7 +172,13 @@ export function CourseLearnPage() {
   const nextLessonCandidate = activeIndex >= 0 && activeIndex < programLessons.length - 1 ? programLessons[activeIndex + 1] ?? null : null;
   const nextLesson = nextLessonCandidate && !lockedLessonIds.has(nextLessonCandidate.id) ? nextLessonCandidate : null;
   const activeExercises = [...(activeLesson?.exercises ?? [])].sort((a, b) => a.position - b.position);
-  const progressPercent = programLessons.length > 0 ? Math.round(((activeIndex + 1) / programLessons.length) * 100) : 0;
+  const completedExercisesCountGlobal = programLessons.reduce(
+    (total, lesson) => total + (lesson.exercises?.filter((e) => e.is_completed || completedExerciseIds.has(e.id)).length ?? 0),
+    0
+  );
+  const progressPercent = exercisesCount > 0 ? Math.round((completedExercisesCountGlobal / exercisesCount) * 100) : 0;
+  const isCourseCompleted = exercisesCount > 0 && completedExercisesCountGlobal === exercisesCount;
+  const { data: certificate } = useCourseCertificate(isCourseCompleted ? course.id : undefined);
 
   return (
     <section className="relative -m-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-background via-primary/5 to-indigo-500/10 p-4 md:-m-6 md:p-6">
@@ -251,6 +259,7 @@ export function CourseLearnPage() {
                   }}
                 />
               ))}
+              <CertificateSidebarItem isCompleted={isCourseCompleted} certificate={certificate} />
             </div>
           </aside>
 
@@ -1258,6 +1267,52 @@ function InfoCard({ title, text }: { title: string; text: string }) {
     <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
       <p className="text-sm font-bold">{title}</p>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">{text}</p>
+    </div>
+  );
+}
+
+function CertificateSidebarItem({ isCompleted, certificate }: { isCompleted: boolean; certificate: any }) {
+  return (
+    <div className={`overflow-hidden rounded-3xl border p-4 shadow-sm transition duration-300 ${isCompleted ? "border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/15" : "border-border/70 bg-background/80"}`}>
+      <div className="flex items-start gap-3">
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-black shadow-lg ${isCompleted ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-emerald-500/20" : "bg-muted text-muted-foreground shadow-none"}`}>
+          {isCompleted ? <Trophy className="h-4 w-4 animate-bounce" /> : <Lock className="h-4 w-4" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold uppercase tracking-wide text-primary">Фінал курсу</p>
+          <h3 className="mt-1 text-sm font-black flex items-center gap-1.5 text-foreground">
+            Сертифікат про завершення
+          </h3>
+          
+          {isCompleted ? (
+            <div className="mt-2.5">
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium leading-relaxed">
+                Вітаємо! Ви повністю завершили курс та успішно виконали всі завдання.
+              </p>
+              {certificate ? (
+                <Link
+                  to={`/certificates/verify/${certificate.certificate_code}`}
+                  className="mt-2.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 text-xs font-bold text-white shadow-md hover:shadow-lg transition hover:-translate-y-0.5"
+                >
+                  <Award className="h-3.5 w-3.5" />
+                  Отримати сертифікат
+                </Link>
+              ) : (
+                <button
+                  disabled
+                  className="mt-2.5 inline-flex h-9 items-center justify-center rounded-xl bg-emerald-500/40 px-4 text-xs font-bold text-white cursor-not-allowed"
+                >
+                  Генерація бланку...
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="mt-1 text-xs text-muted-foreground leading-normal">
+              Виконайте всі практичні вправи курсу на 100%, щоб розблокувати та отримати свій іменний сертифікат.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
