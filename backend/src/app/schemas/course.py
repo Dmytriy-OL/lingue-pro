@@ -18,6 +18,7 @@ class CourseBase(BaseModel):
     title: Annotated[str, Field(min_length=2, max_length=120)]
     description: Annotated[str, Field(min_length=1)]
     image_url: Annotated[str | None, Field(default=None, max_length=500)] = None
+    certificate_url: Annotated[str | None, Field(default=None, max_length=500)] = None
     level: LanguageLevel
     study_goal: StudyGoal
     status: CourseStatus = CourseStatus.DRAFT
@@ -42,6 +43,7 @@ class CourseUpdate(BaseModel):
     title: Annotated[str | None, Field(default=None, min_length=2, max_length=120)] = None
     description: Annotated[str | None, Field(default=None, min_length=1)] = None
     image_url: Annotated[str | None, Field(default=None, max_length=500)] = None
+    certificate_url: Annotated[str | None, Field(default=None, max_length=500)] = None
     level: LanguageLevel | None = None
     study_goal: StudyGoal | None = None
     status: CourseStatus | None = None
@@ -90,6 +92,10 @@ class CourseDetailsRead(CourseRead):
     units: list[CourseUnitWithLessonsRead] = Field(default_factory=list)
     learning_outcomes: list[CourseLearningOutcomeRead] = Field(default_factory=list)
     user_total_xp: int = 0
+    is_enrolled: bool = False
+    progress_percent: int = 0
+    enrollment_status: EnrollmentStatus | None = None
+
 
 
 class CourseEnrollmentRead(TimestampSchema):
