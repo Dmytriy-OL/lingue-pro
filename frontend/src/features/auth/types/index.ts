@@ -9,6 +9,7 @@ export interface AuthUser {
   name?: string | null;
   surname?: string | null;
   profile_image_url?: string | null;
+  tier_id?: number | null;
   role?: Role;
 }
 
