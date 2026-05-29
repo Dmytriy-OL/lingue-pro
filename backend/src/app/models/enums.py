@@ -30,6 +30,12 @@ class EnrollmentStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
+class SubscriptionStatus(str, Enum):
+    ACTIVE = "active"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"
+
+
 class LessonProgressStatus(str, Enum):
     NOT_STARTED = "not_started"
     IN_PROGRESS = "in_progress"
