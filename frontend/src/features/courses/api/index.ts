@@ -63,6 +63,7 @@ export function useSubmitExerciseAttempt(courseId: number | string) {
       qc.invalidateQueries({ queryKey: coursesQueryKeys.detail(courseId) });
       qc.invalidateQueries({ queryKey: coursesQueryKeys.all });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["auth"] });
     },
   });
 }
