@@ -4,10 +4,13 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { http } from "@/shared/api/axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authQueryKeys } from "@/features/auth/api/me";
+import { useMyCertificates } from "@/features/certificates/api";
+import { Link } from "react-router-dom";
+import { Award, Calendar, ExternalLink, ShieldCheck } from "lucide-react";
 
 export function ProfilePage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"general" | "security" | "danger">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "certificates" | "security" | "danger">("general");
 
   return (
     <section className="flex flex-col gap-8 max-w-4xl mx-auto w-full">
@@ -24,6 +27,12 @@ export function ProfilePage() {
             onClick={() => setActiveTab("general")}
           >
             General Profile
+          </TabButton>
+          <TabButton 
+            active={activeTab === "certificates"} 
+            onClick={() => setActiveTab("certificates")}
+          >
+            My Certificates
           </TabButton>
           <TabButton 
             active={activeTab === "security"} 
@@ -43,6 +52,7 @@ export function ProfilePage() {
         {/* Tab Content */}
         <div className="flex-1 rounded-xl border bg-card shadow-sm p-6">
           {activeTab === "general" && <GeneralTab user={user} />}
+          {activeTab === "certificates" && <CertificatesTab />}
           {activeTab === "security" && <SecurityTab />}
           {activeTab === "danger" && <DangerTab user={user} />}
         </div>
@@ -225,6 +235,110 @@ function DangerTab({ user }: { user: any }) {
         </button>
         {message && <p className="text-sm text-destructive">{message}</p>}
       </div>
+    </div>
+  );
+}
+
+function CertificatesTab() {
+  const { data: certs, isLoading } = useMyCertificates();
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div>
+          <h3 className="text-lg font-semibold">My Certificates</h3>
+          <p className="text-sm text-muted-foreground">Verify and view your course completion awards.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="h-40 rounded-xl bg-muted animate-pulse" />
+          <div className="h-40 rounded-xl bg-muted animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  const certificates = certs || [];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h3 className="text-lg font-semibold">My Certificates</h3>
+        <p className="text-sm text-muted-foreground">Verify and view your course completion awards.</p>
+      </div>
+
+      {certificates.length === 0 ? (
+        <div className="flex flex-col items-center justify-center text-center p-8 border border-dashed rounded-xl bg-muted/20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 mb-4">
+            <Award className="h-6 w-6" />
+          </div>
+          <h4 className="text-base font-bold">Сертифікатів не знайдено</h4>
+          <p className="text-xs text-muted-foreground max-w-sm mt-1">
+            Ви ще не завершили жодного курсу. Проходьте вправи на 100%, щоб отримати та зберігати свої іменні сертифікати тут!
+          </p>
+          <Link
+            to="/courses"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:opacity-90 transition"
+          >
+            Переглянути курси
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {certificates.map((cert) => {
+            const formattedDate = new Date(cert.awarded_at).toLocaleDateString("uk-UA", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            });
+            return (
+              <div 
+                key={cert.certificate_code}
+                className="group relative overflow-hidden rounded-2xl border border-amber-800/10 bg-[#fdfbf7]/40 dark:bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:border-amber-500/20 hover:shadow-md"
+              >
+                {/* gold seal design water-mark */}
+                <div className="absolute -right-6 -bottom-6 opacity-[0.04] text-amber-900 group-hover:scale-110 transition-transform duration-500">
+                  <Award className="h-32 w-32" />
+                </div>
+                
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+                    <Award className="h-6 w-6" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-bold mb-1">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Verified Award
+                    </div>
+                    <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate pr-6">
+                      {cert.course_title}
+                    </h4>
+                    <div className="flex items-center gap-4 text-[10px] text-muted-foreground mt-2">
+                      <span className="font-semibold text-amber-800 dark:text-amber-500 uppercase">Level {cert.course_level}</span>
+                      <span className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        {formattedDate}
+                      </span>
+                    </div>
+                    <div className="w-full border-t border-slate-100 dark:border-slate-800 my-3" />
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[9px] font-mono text-muted-foreground truncate max-w-[120px]">
+                        ID: {cert.certificate_code.slice(0, 8)}...
+                      </span>
+                      <Link
+                        to={`/certificates/verify/${cert.certificate_code}`}
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-amber-500 px-3 text-[11px] font-bold text-white shadow-sm transition hover:bg-amber-600 animate-pulse"
+                      >
+                        Відкрити
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
