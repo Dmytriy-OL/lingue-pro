@@ -7,17 +7,17 @@ export function VerifyEmailPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
-  const verifyEmail = useVerifyEmail();
+  const { mutate, isPending, isError, error } = useVerifyEmail();
 
   useEffect(() => {
     if (!token) return;
 
-    verifyEmail.mutate(token, {
+    mutate(token, {
       onSuccess: () => {
         navigate("/dashboard", { replace: true });
       },
     });
-  }, [navigate, token, verifyEmail]);
+  }, [navigate, token, mutate]);
 
   if (!token) {
     return (
@@ -33,7 +33,7 @@ export function VerifyEmailPage() {
     );
   }
 
-  if (verifyEmail.isPending) {
+  if (isPending) {
     return (
       <div className="flex w-full max-w-md flex-col gap-3 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Confirming your email…</h1>
@@ -44,12 +44,12 @@ export function VerifyEmailPage() {
     );
   }
 
-  if (verifyEmail.isError) {
+  if (isError) {
     return (
       <div className="flex w-full max-w-md flex-col gap-4 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Verification failed</h1>
         <p className="text-sm text-muted-foreground">
-          {verifyEmail.error.message}
+          {error?.message}
         </p>
         <p className="text-xs text-muted-foreground">
           If this token has expired, request a new verification email and try again.
