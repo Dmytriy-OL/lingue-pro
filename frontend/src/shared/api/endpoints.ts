@@ -39,6 +39,12 @@ export const endpoints = {
     exerciseAttempt: (exerciseId: number | string) => `${API_PREFIX}/courses/exercises/${exerciseId}/attempts`,
     enroll: (id: number | string) => `${API_PREFIX}/courses/${id}/enroll`,
     meEnrollments: `${API_PREFIX}/courses/me/enrollments`,
+    courseCertificate: (courseId: number | string) => `${API_PREFIX}/courses/${courseId}/certificate`,
+    certificateFile: (id: number | string) => `${API_PREFIX}/courses/${id}/certificate-file`,
+  },
+  certificates: {
+    verify: (code: string) => `${API_PREFIX}/certificates/verify/${code}`,
+    me: `${API_PREFIX}/users/me/certificates`,
   },
   posts: {
     list: `${API_PREFIX}/posts`,
