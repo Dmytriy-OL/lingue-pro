@@ -4,6 +4,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getFullName } from "@/shared/lib/format";
 import { useDashboardStats } from "@/features/dashboard/api";
+import { getLevelTierInfo } from "../lib/levelTiers";
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -13,6 +14,9 @@ export function DashboardPage() {
   const xpProgress = stats?.xp_progress_percent ?? 0;
   const xpCurrentLevel = stats?.xp_current_level ?? 0;
   const xpNextLevel = stats?.xp_next_level ?? 100;
+  
+  const tier = getLevelTierInfo(level);
+  const iconColor = tier.glowColor.replace(/0\.\d+/, "1");
 
   return (
     <section className="flex flex-col gap-8">
@@ -21,12 +25,12 @@ export function DashboardPage() {
         description="Твоя статистика навчання, XP-баланс і прогрес у Lingue Pro."
       />
 
-      <div className="overflow-hidden rounded-[2rem] border bg-gradient-to-br from-slate-950 via-primary to-indigo-600 p-6 text-primary-foreground shadow-2xl shadow-primary/15">
+      <div className={`overflow-hidden rounded-[2rem] border transition-all duration-300 bg-gradient-to-br ${tier.gradientClass} p-6 text-primary-foreground ${tier.shadowClass}`}>
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
-              Мій XP-баланс
+              <tier.icon className="h-3.5 w-3.5" />
+              Мій XP-баланс — {tier.title}
             </span>
             <div className="mt-5 flex flex-wrap items-end gap-4">
               <h2 className="text-6xl font-black tracking-tight md:text-7xl">{isLoading ? "..." : totalXp}</h2>
@@ -41,10 +45,10 @@ export function DashboardPage() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm text-white/75">Поточний рівень</p>
-                <p className="mt-1 text-4xl font-black">Level {level}</p>
+                <p className="mt-1 text-4xl font-black">{tier.title} (Lvl {level})</p>
               </div>
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-primary shadow-lg">
-                <Zap className="h-8 w-8" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-lg transition-transform duration-300 hover:rotate-12" style={{ color: iconColor }}>
+                <tier.icon className="h-8 w-8" />
               </div>
             </div>
             <div className="mt-6">
