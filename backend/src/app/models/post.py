@@ -12,10 +12,10 @@ class Post(Base):
     __tablename__ = "post"
 
     id: Mapped[int] = mapped_column("id", autoincrement=True, nullable=False, unique=True, primary_key=True, init=False)
-    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), index=True, nullable=True)
-    created_by_teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id"), index=True, nullable=True)
     title: Mapped[str] = mapped_column(String(30))
     text: Mapped[str] = mapped_column(String(63206))
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), index=True, nullable=True, default=None)
+    created_by_teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id"), index=True, nullable=True, default=None)
     uuid: Mapped[uuid_pkg.UUID] = mapped_column(UUID(as_uuid=True), default_factory=uuid7, unique=True)
     media_url: Mapped[str | None] = mapped_column(String, default=None)
 
