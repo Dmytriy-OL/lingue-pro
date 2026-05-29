@@ -22,6 +22,7 @@ import {
 import { cn } from "@/shared/lib/cn";
 import { env } from "@/shared/config/env";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useCurrentUser } from "@/features/auth/api/me";
 import { useLogout } from "@/features/auth/api/logout";
 import { useMyTierSubscription } from "@/features/tiers/api";
 import { getFullName, getInitials } from "@/shared/lib/format";
@@ -49,7 +50,9 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function DashboardLayout() {
-  const { user } = useAuth();
+  const { user: authUser } = useAuth();
+  const { data: freshUser } = useCurrentUser();
+  const user = freshUser || authUser;
   const navigate = useNavigate();
   const { mutate: logout, isPending } = useLogout();
   const { data: subscription } = useMyTierSubscription();
@@ -131,11 +134,27 @@ export function DashboardLayout() {
           </div>
           <div className="flex items-center gap-3">
             {user ? (
-              <div 
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
-                className="relative flex items-center gap-2 cursor-pointer"
-              >
+              <>
+                {/* Gamification Stats (XP and Level) */}
+                <div className="flex items-center gap-2 mr-1">
+                  {/* Level Badge */}
+                  <div className="flex items-center gap-1 rounded-full border border-amber-400/30 bg-gradient-to-r from-amber-400/10 to-yellow-500/10 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-bold text-amber-700 shadow-sm hover:scale-105 transition-all duration-200 cursor-default">
+                    <Award className="h-3.5 w-3.5 text-amber-500 fill-amber-500/20" />
+                    <span>{user.level ?? 1} рівень</span>
+                  </div>
+
+                  {/* XP Pill */}
+                  <div className="flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-bold text-emerald-700 shadow-sm hover:scale-105 transition-all duration-200 cursor-default">
+                    <Zap className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500" />
+                    <span>{user.total_xp ?? 0} XP</span>
+                  </div>
+                </div>
+
+                <div 
+                  onMouseEnter={handleMouseEnter}
+                  onMouseLeave={handleMouseLeave}
+                  className="relative flex items-center gap-2 cursor-pointer"
+                >
                 <span
                   className={cn(
                     "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:inline-flex",
@@ -169,12 +188,26 @@ export function DashboardLayout() {
                   )}
                 >
                   <div className="mb-1 rounded-lg bg-muted/60 px-3 py-2">
-                    <p className="text-xs font-semibold text-foreground">
-                      Тариф: {hasPro ? "Pro" : "Free"}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-                      {hasPro && subscription ? `Активний до ${formatDate(subscription.expires_at)}` : "Базовий доступ"}
-                    </p>
+                    <div className="flex items-center justify-between mb-1 border-b border-border/40 pb-1">
+                      <p className="text-xs font-semibold text-foreground">
+                        Тариф: {hasPro ? "Pro" : "Free"}
+                      </p>
+                      <span className="text-[10px] text-muted-foreground">
+                        {hasPro ? "Преміум" : "Базовий"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-medium mt-1">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <Zap className="h-3 w-3 text-emerald-500 fill-emerald-500" /> Досвід:
+                      </span>
+                      <span className="font-bold text-emerald-600">{user.total_xp ?? 0} XP</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-medium mt-1">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <Award className="h-3 w-3 text-amber-500" /> Рівень:
+                      </span>
+                      <span className="font-bold text-amber-600">{user.level ?? 1} рівень</span>
+                    </div>
                   </div>
                   <NavLink 
                     to="/profile" 
@@ -195,6 +228,7 @@ export function DashboardLayout() {
                   </button>
                 </div>
               </div>
+            </>
             ) : (
               <button
                 type="button"
