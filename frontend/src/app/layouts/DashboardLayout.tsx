@@ -23,6 +23,7 @@ import { cn } from "@/shared/lib/cn";
 import { env } from "@/shared/config/env";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCurrentUser } from "@/features/auth/api/me";
+import { getLevelTierInfo } from "@/features/dashboard/lib/levelTiers";
 import { useLogout } from "@/features/auth/api/logout";
 import { useMyTierSubscription } from "@/features/tiers/api";
 import { getFullName, getInitials } from "@/shared/lib/format";
@@ -53,6 +54,10 @@ export function DashboardLayout() {
   const { user: authUser } = useAuth();
   const { data: freshUser } = useCurrentUser();
   const user = freshUser || authUser;
+  
+  const userLevel = user?.level ?? 1;
+  const tier = getLevelTierInfo(userLevel);
+
   const navigate = useNavigate();
   const { mutate: logout, isPending } = useLogout();
   const { data: subscription } = useMyTierSubscription();
@@ -138,9 +143,12 @@ export function DashboardLayout() {
                 {/* Gamification Stats (XP and Level) */}
                 <div className="flex items-center gap-2 mr-1">
                   {/* Level Badge */}
-                  <div className="flex items-center gap-1 rounded-full border border-amber-400/30 bg-gradient-to-r from-amber-400/10 to-yellow-500/10 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-bold text-amber-700 shadow-sm hover:scale-105 transition-all duration-200 cursor-default">
-                    <Award className="h-3.5 w-3.5 text-amber-500 fill-amber-500/20" />
-                    <span>{user.level ?? 1} рівень</span>
+                  <div className={cn(
+                    "flex items-center gap-1.5 rounded-full border px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-bold shadow-sm hover:scale-105 transition-all duration-200 cursor-default",
+                    tier.headerBadgeClass
+                  )}>
+                    <tier.icon className={cn("h-3.5 w-3.5", tier.headerIconClass)} />
+                    <span>{user.level ?? 1} рівень ({tier.title})</span>
                   </div>
 
                   {/* XP Pill */}
@@ -204,9 +212,11 @@ export function DashboardLayout() {
                     </div>
                     <div className="flex items-center justify-between text-xs font-medium mt-1">
                       <span className="text-muted-foreground flex items-center gap-1">
-                        <Award className="h-3 w-3 text-amber-500" /> Рівень:
+                        <tier.icon className={cn("h-3 w-3", tier.headerIconClass)} /> Статус:
                       </span>
-                      <span className="font-bold text-amber-600">{user.level ?? 1} рівень</span>
+                      <span className="font-bold" style={{ color: tier.glowColor.replace(/0\.\d+/, "1") }}>
+                        {tier.title} (Lvl {user.level ?? 1})
+                      </span>
                     </div>
                   </div>
                   <NavLink 
