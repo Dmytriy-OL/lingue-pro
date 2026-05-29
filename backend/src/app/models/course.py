@@ -29,6 +29,7 @@ class Course(Base):
     level: Mapped[LanguageLevel] = mapped_column(SAEnum(LanguageLevel, name="course_level_enum"))
     study_goal: Mapped[StudyGoal] = mapped_column(SAEnum(StudyGoal, name="course_study_goal_enum"))
     image_url: Mapped[Optional[str]] = mapped_column(String(500), default=None)
+    certificate_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True, default=None)
     status: Mapped[CourseStatus] = mapped_column(
         SAEnum(CourseStatus, name="course_status_enum"),
         default=CourseStatus.DRAFT,
