@@ -17,6 +17,7 @@ from ...crud.crud_tier import crud_tiers
 from ...crud.crud_users import crud_users
 from ...models.enums import SubscriptionStatus
 from ...models.user_tier_subscription import UserTierSubscription
+from ...models.user_xp_balance import UserXpBalance
 from ...schemas.rate_limit import RateLimitRead, sanitize_path
 from ...schemas.tier import TierRead
 
@@ -45,7 +46,13 @@ async def get_current_user(
         synced_tier_id = await sync_expired_user_tier(user=user, db=db)
         if synced_tier_id is not None:
             user["tier_id"] = synced_tier_id
-        return {**user, "account_type": "student"}
+        
+        # Fetch actual user total XP and calculate level
+        xp_result = await db.execute(select(UserXpBalance.total_xp).where(UserXpBalance.user_id == user["id"]))
+        total_xp = xp_result.scalar_one_or_none() or 0
+        level = total_xp // 100 + 1
+
+        return {**user, "account_type": "student", "total_xp": total_xp, "level": level}
 
     if "@" in identifier:
         teacher = await crud_teachers.get(db=db, email=identifier, is_deleted=False)
