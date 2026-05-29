@@ -13,9 +13,9 @@ export function RequireAuth({ children }: RequireAuthProps) {
   const { isAuthenticated, isHydrated, user } = useAuth();
   const location = useLocation();
   const setUser = useAuthStore((s) => s.setUser);
+  const logout = useAuthStore((s) => s.logout);
   
-  // Fetch current user if we are authenticated but don't have the user object yet
-  const { data: fetchedUser, isLoading: isUserLoading } = useCurrentUser();
+  const { data: fetchedUser, isLoading: isUserLoading, isError: isUserError } = useCurrentUser();
 
   useEffect(() => {
     if (fetchedUser && (!user || user.id !== fetchedUser.id)) {
@@ -23,7 +23,13 @@ export function RequireAuth({ children }: RequireAuthProps) {
     }
   }, [fetchedUser, user, setUser]);
 
-  if (!isHydrated || (isAuthenticated && !user && isUserLoading)) {
+  useEffect(() => {
+    if (isUserError) {
+      logout();
+    }
+  }, [isUserError, logout]);
+
+  if (!isHydrated || (isAuthenticated && isUserLoading)) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         Loading…
@@ -35,13 +41,30 @@ export function RequireAuth({ children }: RequireAuthProps) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  if (isUserError) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!user && !fetchedUser) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
   return <>{children}</>;
 }
 
 export function RedirectIfAuthenticated({ children }: RequireAuthProps) {
   const { isAuthenticated, isHydrated } = useAuth();
+  const { data: fetchedUser, isLoading: isUserLoading, isError: isUserError } = useCurrentUser();
+  const logout = useAuthStore((s) => s.logout);
+
+  useEffect(() => {
+    if (isUserError) {
+      logout();
+    }
+  }, [isUserError, logout]);
 
   if (!isHydrated) return null;
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated && isUserLoading) return null;
+  if (isAuthenticated && fetchedUser) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
