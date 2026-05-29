@@ -1,6 +1,8 @@
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.config import settings
@@ -13,6 +15,8 @@ from ...crud.crud_rate_limit import crud_rate_limits
 from ...crud.crud_teachers import crud_teachers
 from ...crud.crud_tier import crud_tiers
 from ...crud.crud_users import crud_users
+from ...models.enums import SubscriptionStatus
+from ...models.user_tier_subscription import UserTierSubscription
 from ...schemas.rate_limit import RateLimitRead, sanitize_path
 from ...schemas.tier import TierRead
 
@@ -38,6 +42,9 @@ async def get_current_user(
         user = await crud_users.get(db=db, username=identifier, is_deleted=False)
 
     if user:
+        synced_tier_id = await sync_expired_user_tier(user=user, db=db)
+        if synced_tier_id is not None:
+            user["tier_id"] = synced_tier_id
         return {**user, "account_type": "student"}
 
     if "@" in identifier:
@@ -49,6 +56,30 @@ async def get_current_user(
         return {**teacher, "account_type": "teacher"}
 
     raise UnauthorizedException("User or Teacher not found")
+
+
+async def sync_expired_user_tier(user: dict[str, Any], db: AsyncSession) -> int | None:
+    result = await db.execute(
+        select(UserTierSubscription)
+        .where(
+            UserTierSubscription.user_id == user["id"],
+            UserTierSubscription.status == SubscriptionStatus.ACTIVE,
+        )
+        .order_by(desc(UserTierSubscription.expires_at))
+        .limit(1)
+    )
+    subscription = result.scalar_one_or_none()
+    if subscription is None or subscription.expires_at > datetime.now(UTC):
+        return None
+
+    subscription.status = SubscriptionStatus.EXPIRED
+    free_tier = await crud_tiers.get(db=db, name="free", schema_to_select=TierRead)
+    if free_tier:
+        await crud_users.update(db=db, object={"tier_id": free_tier["id"]}, id=user["id"])
+        await db.commit()
+        return free_tier["id"]
+    await db.commit()
+    return None
 
 
 async def get_current_teacher(current_user: Annotated[dict, Depends(get_current_user)]):
