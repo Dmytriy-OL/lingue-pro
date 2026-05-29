@@ -1,5 +1,8 @@
 from .associations import teacher_language
 from .post import Post
+from .post_like import PostLike
+from .post_comment import PostComment
+from .post_tag import PostTag
 from .rate_limit import RateLimit
 from .tier import Tier
 from .user import User
@@ -30,3 +33,5 @@ from .streak import Streak
 from .user_tier_subscription import UserTierSubscription
 from .user_friendship import UserFriendship
 from ..core.db.token_blacklist import TokenBlacklist
+from .user_certificate import UserCertificate
+
