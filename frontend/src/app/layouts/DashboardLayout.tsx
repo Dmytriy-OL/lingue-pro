@@ -37,8 +37,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/courses", label: "Courses", icon: BookOpen },
-  { to: "/lessons", label: "Lessons", icon: BookText },
-  { to: "/exercises", label: "Exercises", icon: Dumbbell },
   { to: "/enrollments", label: "Enrollments", icon: UserCheck },
   { to: "/teachers", label: "Teachers", icon: GraduationCap },
   { to: "/certificates", label: "Certificates", icon: Award },
