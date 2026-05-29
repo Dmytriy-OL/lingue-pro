@@ -21,6 +21,7 @@ export interface Course {
   title: string;
   description: string;
   image_url?: string | null;
+  certificate_url?: string | null;
   level: string;
   study_goal: string;
   status: string;
