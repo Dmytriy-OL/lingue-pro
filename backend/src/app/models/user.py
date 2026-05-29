@@ -12,9 +12,13 @@ if TYPE_CHECKING:
     from .course_favorite import CourseFavorite
     from .exercise_attempt import ExerciseAttempt
     from .lesson_progress import LessonProgress
+    from .user_tier_subscription import UserTierSubscription
+    from .user_friendship import UserFriendship
     from .user_language import UserLanguage
     from .user_xp_balance import UserXpBalance
     from .streak import Streak
+    from .user_certificate import UserCertificate
+
 
 
 class User(Base):
@@ -51,6 +55,12 @@ class User(Base):
         cascade="all, delete-orphan",
         init=False,
     )
+    user_certificates: Mapped[list["UserCertificate"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False,
+    )
+
     course_favorites: Mapped[list["CourseFavorite"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
@@ -76,6 +86,16 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
         uselist=False,
+        init=False,
+    )
+    tier_subscriptions: Mapped[list["UserTierSubscription"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        init=False,
+    )
+    friendships: Mapped[list["UserFriendship"]] = relationship(
+        foreign_keys="UserFriendship.user_id",
+        cascade="all, delete-orphan",
         init=False,
     )
     created_at: Mapped[datetime] = mapped_column(
