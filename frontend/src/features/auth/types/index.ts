@@ -11,6 +11,8 @@ export interface AuthUser {
   profile_image_url?: string | null;
   tier_id?: number | null;
   role?: Role;
+  total_xp?: number;
+  level?: number;
 }
 
 export interface LoginPayload {
