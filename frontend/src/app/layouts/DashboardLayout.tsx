@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { 
   LayoutDashboard, 
@@ -15,12 +16,14 @@ import {
   CheckSquare,
   Zap,
   LogOut,
-  User as UserIcon
+  User as UserIcon,
+  Crown
 } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 import { env } from "@/shared/config/env";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/api/logout";
+import { useMyTierSubscription } from "@/features/tiers/api";
 import { getFullName, getInitials } from "@/shared/lib/format";
 
 interface NavItem {
@@ -49,6 +52,34 @@ export function DashboardLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { mutate: logout, isPending } = useLogout();
+  const { data: subscription } = useMyTierSubscription();
+  const hasPro = subscription?.status === "active";
+
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [dropdownTimeoutId, setDropdownTimeoutId] = useState<number | null>(null);
+
+  const handleMouseEnter = () => {
+    if (dropdownTimeoutId) {
+      clearTimeout(dropdownTimeoutId);
+      setDropdownTimeoutId(null);
+    }
+    setIsDropdownOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    const timer = window.setTimeout(() => {
+      setIsDropdownOpen(false);
+    }, 1000); // 1 second delay
+    setDropdownTimeoutId(timer);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (dropdownTimeoutId) {
+        clearTimeout(dropdownTimeoutId);
+      }
+    };
+  }, [dropdownTimeoutId]);
 
   const handleLogout = () => {
     logout(undefined, {
@@ -100,7 +131,22 @@ export function DashboardLayout() {
           </div>
           <div className="flex items-center gap-3">
             {user ? (
-              <div className="group relative flex items-center gap-2 cursor-pointer">
+              <div 
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                className="relative flex items-center gap-2 cursor-pointer"
+              >
+                <span
+                  className={cn(
+                    "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:inline-flex",
+                    hasPro
+                      ? "border-amber-400/40 bg-amber-400/15 text-amber-700"
+                      : "border-border bg-muted/70 text-muted-foreground",
+                  )}
+                >
+                  {hasPro ? <Crown className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> : null}
+                  {hasPro ? "Pro" : "Free"}
+                </span>
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                   {getInitials(user.name, user.surname)}
                 </div>
@@ -114,7 +160,22 @@ export function DashboardLayout() {
                 </div>
                 
                 {/* Dropdown Menu */}
-                <div className="absolute right-0 top-full mt-2 hidden w-56 rounded-xl border border-border/50 bg-white p-1.5 shadow-xl group-hover:block z-50">
+                <div 
+                  className={cn(
+                    "absolute right-0 top-full mt-2 w-56 rounded-xl border border-border/50 bg-white p-1.5 shadow-xl z-50 transition-all duration-250 origin-top-right",
+                    isDropdownOpen 
+                      ? "opacity-100 scale-100 block animate-in fade-in zoom-in-95" 
+                      : "opacity-0 scale-95 hidden"
+                  )}
+                >
+                  <div className="mb-1 rounded-lg bg-muted/60 px-3 py-2">
+                    <p className="text-xs font-semibold text-foreground">
+                      Тариф: {hasPro ? "Pro" : "Free"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+                      {hasPro && subscription ? `Активний до ${formatDate(subscription.expires_at)}` : "Базовий доступ"}
+                    </p>
+                  </div>
                   <NavLink 
                     to="/profile" 
                     className="flex items-center gap-2 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
@@ -154,4 +215,12 @@ export function DashboardLayout() {
       </div>
     </div>
   );
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("uk-UA", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
 }
