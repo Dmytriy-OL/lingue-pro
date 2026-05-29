@@ -19,7 +19,7 @@ import { CoursesListPage, CourseDetailPage, CourseLearnPage } from "@/features/c
 import { EnrollmentsListPage } from "@/features/enrollments";
 import { LessonsListPage } from "@/features/lessons";
 import { ExercisesListPage } from "@/features/exercises";
-import { CertificatesListPage } from "@/features/certificates";
+import { CertificatesListPage, CertificateVerifyPage } from "@/features/certificates";
 import { PostsListPage } from "@/features/posts";
 import { LanguagesListPage } from "@/features/languages";
 import { CountriesListPage } from "@/features/countries";
@@ -33,6 +33,7 @@ export function AppRouter() {
         {/* Public Routes */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
+          <Route path="certificates/verify/:code" element={<CertificateVerifyPage />} />
         </Route>
 
         <Route
