@@ -56,7 +56,8 @@ class PostCreateAdmin(BaseModel):
 
     title: Annotated[str, Field(min_length=2, max_length=30)]
     text: Annotated[str, Field(min_length=1, max_length=63206)]
-    created_by_user_id: int
+    created_by_user_id: int | None = None
+    created_by_teacher_id: int | None = None
     media_url: str | None = None
 
 
