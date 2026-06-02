@@ -87,8 +87,8 @@ export function PostsListPage() {
   const posts = postsData?.data ?? [];
 
   // Check roles: only teachers and superusers/admins can post
-  const isTeacher = currentUser?.account_type === "teacher";
-  const isSuperuser = currentUser?.is_superuser === true;
+  const isTeacher = (currentUser as any)?.account_type === "teacher";
+  const isSuperuser = (currentUser as any)?.is_superuser === true;
   const canPublish = isTeacher || isSuperuser;
 
   // Filter posts based on selectedTag

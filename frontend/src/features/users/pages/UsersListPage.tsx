@@ -27,7 +27,7 @@ export function UsersListPage() {
 
   const users = data?.data ?? [];
   const friendIds = useMemo(() => new Set(friends.map((friend) => friend.id)), [friends]);
-  const visibleUsers = users.filter((user) => user.id !== currentUser?.id);
+  const visibleUsers = users;
 
   const handleAddFriend = (user: User) => {
     if (processingUserId !== null) return;
@@ -124,6 +124,7 @@ export function UsersListPage() {
                   rank={index + 1}
                   isFriend={friendIds.has(user.id)}
                   isPending={processingUserId === user.id || removeFriend.isPending}
+                  isSelf={user.id === currentUser?.id}
                   onAdd={() => handleAddFriend(user)}
                   onRemove={() => removeFriend.mutate(user.id)}
                 />
@@ -175,6 +176,7 @@ export function UsersListPage() {
                   rank={0}
                   isFriend={false}
                   isPending={processingUserId === req.id || removeFriend.isPending}
+                  isSelf={req.id === currentUser?.id}
                   onAdd={() => handleAddFriend(req)}
                   onRemove={() => removeFriend.mutate(req.id)}
                 />
@@ -218,8 +220,9 @@ export function UsersListPage() {
 function UserCard({
   user,
   rank,
-  isFriend,
+  isFriend: _isFriend,
   isPending,
+  isSelf = false,
   onAdd,
   onRemove,
 }: {
@@ -227,6 +230,7 @@ function UserCard({
   rank: number;
   isFriend: boolean;
   isPending: boolean;
+  isSelf?: boolean;
   onAdd: () => void;
   onRemove: () => void;
 }) {
@@ -256,7 +260,7 @@ function UserCard({
   }
 
   return (
-    <article className="flex flex-col gap-4 border-b border-border/60 bg-card p-4 transition last:border-b-0 hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between">
+    <article className={`flex flex-col gap-4 border-b border-border/60 p-4 transition last:border-b-0 sm:flex-row sm:items-center sm:justify-between ${isSelf ? "bg-emerald-500/5 border border-emerald-500/25 shadow-sm shadow-emerald-500/5 hover:bg-emerald-500/10" : "bg-card hover:bg-muted/40"}`}>
       <div className="flex min-w-0 items-center gap-4">
         {rank > 0 ? (
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-sm font-black text-primary">
@@ -282,15 +286,17 @@ function UserCard({
           <span className="rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-600">{user.total_xp} XP</span>
         </div>
 
-        <button
-          type="button"
-          onClick={btnClick}
-          disabled={isPending}
-          className={`inline-flex h-10 min-w-40 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition disabled:opacity-60 ${btnClass}`}
-        >
-          {btnIcon}
-          {btnText}
-        </button>
+        {!isSelf && (
+          <button
+            type="button"
+            onClick={btnClick}
+            disabled={isPending}
+            className={`inline-flex h-10 min-w-40 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition disabled:opacity-60 ${btnClass}`}
+          >
+            {btnIcon}
+            {btnText}
+          </button>
+        )}
       </div>
     </article>
   );
