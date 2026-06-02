@@ -59,36 +59,4 @@ async def register_user(
     return {"message": "OK"}
 
 
-@router.post("/teacher", response_model=MessageOut, status_code=201,
-             dependencies=[Depends(rate_limiter_dependency)])
-async def register_teacher(
-        form_data: TeacherRegister,
-        db: Annotated[AsyncSession, Depends(async_get_db)],
-):
-    email_exists = await crud_users.exists(db=db, email=form_data.email)
-    if email_exists:
-        raise DuplicateValueException(detail="The email is already registered as a student")
 
-    teacher = await crud_teachers.get(db=db, email=form_data.email)
-    if teacher:
-        if teacher["is_email_verified"]:
-            raise DuplicateValueException(detail="The email is already registered as a teacher")
-        else:
-            raise DuplicateValueException(detail="Verification link already sent. Check your inbox.")
-
-    verification_token = await generate_email_verification_token()
-    default_tier_id = 1
-
-    create_teacher = TeacherCreateInternal(
-        name=form_data.name,
-        surname=form_data.surname,
-        email=form_data.email,
-        hashed_password=get_password_hash(form_data.password),
-        verification_token=verification_token,
-        token_expires_at=datetime.now(UTC) + timedelta(
-            hours=settings.EMAIL_VERIFICATION_EXPIRE_HOURS),
-        tier_id=default_tier_id
-    )
-    await crud_teachers.create(db=db, object=create_teacher, schema_to_select=None)
-    await send_verification_email(email=form_data.email, token=verification_token)
-    return {"message": "OK"}
