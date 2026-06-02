@@ -14,15 +14,12 @@ import { LandingPage } from "@/features/landing";
 import { LoginPage, RegisterPage, VerifyEmailPage } from "@/features/auth";
 import { DashboardPage } from "@/features/dashboard";
 import { UsersListPage, ProfilePage } from "@/features/users";
-import { TeachersListPage } from "@/features/teachers";
 import { CoursesListPage, CourseDetailPage, CourseLearnPage } from "@/features/courses";
 import { EnrollmentsListPage } from "@/features/enrollments";
 import { CertificatesListPage, CertificateVerifyPage } from "@/features/certificates";
 import { PostsListPage } from "@/features/posts";
 import { LanguagesListPage } from "@/features/languages";
-import { CountriesListPage } from "@/features/countries";
 import { TiersListPage } from "@/features/tiers";
-import { TasksListPage } from "@/features/tasks";
 
 export function AppRouter() {
   return (
@@ -62,15 +59,12 @@ export function AppRouter() {
           </Route>
 
           <Route path="enrollments" element={<EnrollmentsListPage />} />
-          <Route path="teachers" element={<TeachersListPage />} />
           <Route path="certificates" element={<CertificatesListPage />} />
           <Route path="users" element={<UsersListPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="posts" element={<PostsListPage />} />
           <Route path="languages" element={<LanguagesListPage />} />
-          <Route path="countries" element={<CountriesListPage />} />
           <Route path="tiers" element={<TiersListPage />} />
-          <Route path="tasks" element={<TasksListPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
