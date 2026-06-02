@@ -27,6 +27,7 @@ from ..models.user_certificate import UserCertificate
 from ..models.enums import CourseStatus, EnrollmentStatus
 from ..models.lesson import Lesson
 from ..models.user_language import UserLanguage
+from ..models.language import Language
 from ..models.user_xp_balance import UserXpBalance
 from ..schemas.course import (
     CourseCreate,
@@ -99,6 +100,51 @@ async def read_course_categories(
     result = await db.execute(select(CourseCategory).order_by(CourseCategory.name.asc(), CourseCategory.id.asc()))
     categories = result.scalars().all()
     return [CourseCategoryRead.model_validate(category) for category in categories]
+
+
+@router.get("/languages")
+async def read_course_languages(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> list[dict[str, Any]]:
+    # Get all languages
+    languages_result = await db.execute(select(Language).order_by(Language.id.asc()))
+    languages = languages_result.scalars().all()
+
+    # Get course counts grouped by language_id
+    courses_query = (
+        select(Course.language_id, func.count(Course.id))
+        .where(Course.status == CourseStatus.PUBLISHED)
+        .group_by(Course.language_id)
+    )
+    courses_res = await db.execute(courses_query)
+    course_counts = dict(courses_res.all())
+
+    # Get student counts grouped by language_id
+    students_query = (
+        select(Course.language_id, func.count(CourseEnrollment.id.distinct()))
+        .join(CourseEnrollment, CourseEnrollment.course_id == Course.id)
+        .group_by(Course.language_id)
+    )
+    students_res = await db.execute(students_query)
+    student_counts = dict(students_res.all())
+
+    # Assemble response with actual database counts
+    data = []
+    for lang in languages:
+        courses_count = course_counts.get(lang.id, 0)
+        students_count = student_counts.get(lang.id, 0)
+
+        data.append({
+            "id": lang.id,
+            "iso_code": lang.iso_code,
+            "name_uk": lang.name_uk,
+            "name_en": lang.name_en,
+            "course_count": courses_count,
+            "student_count": students_count
+        })
+    return data
+
 
 
 @router.post("", response_model=CourseRead, status_code=201, dependencies=[Depends(get_current_superuser)])
