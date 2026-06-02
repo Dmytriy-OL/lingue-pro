@@ -1,26 +1,20 @@
 import { useState, useEffect } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  BookText, 
-  Dumbbell, 
-  UserCheck, 
-  GraduationCap, 
-  Award, 
-  Users, 
-  MessageSquare, 
-  Languages, 
-  Globe2, 
-  Layers, 
-  CheckSquare,
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  BookOpen,
+  UserCheck,
+  Award,
+  Users,
+  MessageSquare,
+  Languages,
+  Layers,
   Zap,
   LogOut,
   User as UserIcon,
   Crown
 } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
-import { env } from "@/shared/config/env";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCurrentUser } from "@/features/auth/api/me";
 import { getLevelTierInfo } from "@/features/dashboard/lib/levelTiers";
@@ -38,21 +32,18 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/courses", label: "Courses", icon: BookOpen },
   { to: "/enrollments", label: "Enrollments", icon: UserCheck },
-  { to: "/teachers", label: "Teachers", icon: GraduationCap },
   { to: "/certificates", label: "Certificates", icon: Award },
   { to: "/users", label: "Users", icon: Users },
   { to: "/posts", label: "Posts", icon: MessageSquare },
   { to: "/languages", label: "Languages", icon: Languages },
-  { to: "/countries", label: "Countries", icon: Globe2 },
   { to: "/tiers", label: "Tiers", icon: Layers },
-  { to: "/tasks", label: "Tasks", icon: CheckSquare },
 ];
 
 export function DashboardLayout() {
   const { user: authUser } = useAuth();
   const { data: freshUser } = useCurrentUser();
   const user = freshUser || authUser;
-  
+
   const userLevel = user?.level ?? 1;
   const tier = getLevelTierInfo(userLevel);
 
@@ -96,12 +87,12 @@ export function DashboardLayout() {
   return (
     <div className="grid min-h-screen grid-cols-1 md:grid-cols-[260px_1fr] bg-slate-50/50">
       <aside className="hidden border-r border-border/50 bg-white/80 backdrop-blur-xl md:flex md:flex-col shadow-sm">
-        <div className="flex h-16 items-center border-b border-border/50 px-6 font-extrabold text-xl tracking-tight text-primary gap-2.5">
-          <div className="bg-primary/10 p-1.5 rounded-lg">
+        <Link to="/" className="flex h-16 items-center border-b border-border/50 px-6 font-extrabold text-xl tracking-tight text-primary gap-2.5 group">
+          <div className="bg-primary/10 p-1.5 rounded-lg transition-transform duration-300 group-hover:scale-105">
             <Zap className="w-5 h-5 text-primary fill-primary" />
           </div>
-          {env.VITE_APP_NAME}
-        </div>
+          Lingue Pro
+        </Link>
         <nav className="flex-1 overflow-y-auto p-4">
           <ul className="flex flex-col gap-0.5">
             {NAV_ITEMS.map((item) => (
@@ -112,8 +103,8 @@ export function DashboardLayout() {
                   className={({ isActive }) =>
                     cn(
                       "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 mb-1",
-                      isActive 
-                        ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" 
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
                         : "text-muted-foreground hover:bg-primary/10 hover:text-primary",
                     )
                   }
@@ -130,10 +121,12 @@ export function DashboardLayout() {
       <div className="flex min-h-screen flex-col">
         <header className="flex h-16 items-center justify-between border-b border-border/50 bg-white/80 backdrop-blur-md px-6 sticky top-0 z-40">
           <div className="flex items-center gap-3">
-            <span className="md:hidden text-lg font-bold flex items-center gap-2 text-primary">
-              <Zap className="w-5 h-5 text-primary fill-primary" />
-              {env.VITE_APP_NAME}
-            </span>
+            <Link to="/" className="md:hidden flex items-center gap-2.5 font-extrabold text-lg tracking-tight text-primary group">
+              <div className="bg-primary/10 p-1.5 rounded-lg transition-transform duration-300 group-hover:scale-105">
+                <Zap className="w-4.5 h-4.5 text-primary fill-primary" />
+              </div>
+              Lingue Pro
+            </Link>
           </div>
           <div className="flex items-center gap-3">
             {user ? (
@@ -156,87 +149,87 @@ export function DashboardLayout() {
                   </div>
                 </div>
 
-                <div 
+                <div
                   onMouseEnter={handleMouseEnter}
                   onMouseLeave={handleMouseLeave}
                   className="relative flex items-center gap-2 cursor-pointer"
                 >
-                <span
-                  className={cn(
-                    "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:inline-flex",
-                    hasPro
-                      ? "border-amber-400/40 bg-amber-400/15 text-amber-700"
-                      : "border-border bg-muted/70 text-muted-foreground",
-                  )}
-                >
-                  {hasPro ? <Crown className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> : null}
-                  {hasPro ? "Pro" : "Free"}
-                </span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                  {getInitials(user.name, user.surname)}
-                </div>
-                <div className="hidden text-right sm:block">
-                  <p className="text-xs font-medium leading-tight">
-                    {getFullName(user.name, user.surname)}
-                  </p>
-                  <p className="text-[11px] leading-tight text-muted-foreground">
-                    {user.email}
-                  </p>
-                </div>
-                
-                {/* Dropdown Menu */}
-                <div 
-                  className={cn(
-                    "absolute right-0 top-full mt-2 w-56 rounded-xl border border-border/50 bg-white p-1.5 shadow-xl z-50 transition-all duration-250 origin-top-right",
-                    isDropdownOpen 
-                      ? "opacity-100 scale-100 block animate-in fade-in zoom-in-95" 
-                      : "opacity-0 scale-95 hidden"
-                  )}
-                >
-                  <div className="mb-1 rounded-lg bg-muted/60 px-3 py-2">
-                    <div className="flex items-center justify-between mb-1 border-b border-border/40 pb-1">
-                      <p className="text-xs font-semibold text-foreground">
-                        Тариф: {hasPro ? "Pro" : "Free"}
-                      </p>
-                      <span className="text-[10px] text-muted-foreground">
-                        {hasPro ? "Преміум" : "Базовий"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs font-medium mt-1">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <Zap className="h-3 w-3 text-emerald-500 fill-emerald-500" /> Досвід:
-                      </span>
-                      <span className="font-bold text-emerald-600">{user.total_xp ?? 0} XP</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs font-medium mt-1">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <tier.icon className={cn("h-3 w-3", tier.headerIconClass)} /> Статус:
-                      </span>
-                      <span className="font-bold" style={{ color: tier.glowColor.replace(/0\.\d+/, "1") }}>
-                        {tier.title} (Lvl {user.level ?? 1})
-                      </span>
-                    </div>
+                  <span
+                    className={cn(
+                      "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:inline-flex",
+                      hasPro
+                        ? "border-amber-400/40 bg-amber-400/15 text-amber-700"
+                        : "border-border bg-muted/70 text-muted-foreground",
+                    )}
+                  >
+                    {hasPro ? <Crown className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> : null}
+                    {hasPro ? "Pro" : "Free"}
+                  </span>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                    {getInitials(user.name, user.surname)}
                   </div>
-                  <NavLink 
-                    to="/profile" 
-                    className="flex items-center gap-2 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                  <div className="hidden text-right sm:block">
+                    <p className="text-xs font-medium leading-tight">
+                      {getFullName(user.name, user.surname)}
+                    </p>
+                    <p className="text-[11px] leading-tight text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+
+                  {/* Dropdown Menu */}
+                  <div
+                    className={cn(
+                      "absolute right-0 top-full mt-2 w-56 rounded-xl border border-border/50 bg-white p-1.5 shadow-xl z-50 transition-all duration-250 origin-top-right",
+                      isDropdownOpen
+                        ? "opacity-100 scale-100 block animate-in fade-in zoom-in-95"
+                        : "opacity-0 scale-95 hidden"
+                    )}
                   >
-                    <UserIcon className="w-4 h-4" />
-                    My Profile
-                  </NavLink>
-                  <div className="my-1.5 h-px bg-border/50" />
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    disabled={isPending}
-                    className="flex items-center gap-2 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    {isPending ? "Signing out..." : "Sign out"}
-                  </button>
+                    <div className="mb-1 rounded-lg bg-muted/60 px-3 py-2">
+                      <div className="flex items-center justify-between mb-1 border-b border-border/40 pb-1">
+                        <p className="text-xs font-semibold text-foreground">
+                          Тариф: {hasPro ? "Pro" : "Free"}
+                        </p>
+                        <span className="text-[10px] text-muted-foreground">
+                          {hasPro ? "Преміум" : "Базовий"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs font-medium mt-1">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <Zap className="h-3 w-3 text-emerald-500 fill-emerald-500" /> Досвід:
+                        </span>
+                        <span className="font-bold text-emerald-600">{user.total_xp ?? 0} XP</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs font-medium mt-1">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <tier.icon className={cn("h-3 w-3", tier.headerIconClass)} /> Статус:
+                        </span>
+                        <span className="font-bold" style={{ color: tier.glowColor.replace(/0\.\d+/, "1") }}>
+                          {tier.title} (Lvl {user.level ?? 1})
+                        </span>
+                      </div>
+                    </div>
+                    <NavLink
+                      to="/profile"
+                      className="flex items-center gap-2 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                    >
+                      <UserIcon className="w-4 h-4" />
+                      My Profile
+                    </NavLink>
+                    <div className="my-1.5 h-px bg-border/50" />
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={isPending}
+                      className="flex items-center gap-2 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      {isPending ? "Signing out..." : "Sign out"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </>
+              </>
             ) : (
               <button
                 type="button"
@@ -259,10 +252,4 @@ export function DashboardLayout() {
   );
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("uk-UA", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
+

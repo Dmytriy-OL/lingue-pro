@@ -11,6 +11,7 @@ import {
   FileText,
   GraduationCap,
   Headphones,
+  Languages,
   Layers3,
   Lock,
   Mic,
@@ -57,7 +58,7 @@ interface SpeechRecognitionLike {
 }
 
 interface SpeechRecognitionConstructor {
-  new (): SpeechRecognitionLike;
+  new(): SpeechRecognitionLike;
 }
 
 interface WindowWithSpeechRecognition extends Window {
@@ -340,13 +341,12 @@ function TopicNavigator({
               type="button"
               onClick={() => onSelectLesson(lesson.id)}
               disabled={topic.isLocked}
-              className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition ${
-                isActive
+              className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition ${isActive
                   ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                   : topic.isLocked
                     ? "cursor-not-allowed text-muted-foreground"
                     : "hover:bg-muted"
-              }`}
+                }`}
             >
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${isActive ? "bg-white/20" : "bg-primary/10 text-primary"}`}>
                 {lessonIndex + 1}
@@ -980,9 +980,22 @@ function ExercisePracticePanel({
           </div>
         </div>
 
-        <div className="rounded-3xl border border-border/70 bg-background/80 p-5">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Питання</p>
-          <p className="mt-3 whitespace-pre-line text-lg font-bold leading-8">{exercise.prompt}</p>
+        <div className="relative overflow-hidden rounded-[2rem] border border-indigo-100 bg-gradient-to-br from-indigo-50/30 to-violet-50/30 p-6 shadow-sm dark:border-indigo-900/30 dark:from-indigo-950/10 dark:to-violet-950/5">
+          <div className="absolute right-0 top-0 -z-10 h-32 w-32 rounded-full bg-indigo-500/10 blur-2xl" />
+
+          <div className="flex flex-col sm:flex-row gap-5 items-start">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/15">
+              <Languages className="h-6 w-6" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 block mb-1">
+                Переклад та практика
+              </span>
+              <p className="whitespace-pre-line text-xl font-extrabold leading-relaxed text-slate-800 dark:text-slate-100">
+                {exercise.prompt}
+              </p>
+            </div>
+          </div>
         </div>
 
         {exercise.image_url ? (
@@ -1081,8 +1094,7 @@ function ExercisePracticePanel({
                 type="button"
                 disabled={isChecked || timeLeft === 0}
                 onClick={() => setSelectedOption(option)}
-                className={`relative overflow-hidden rounded-2xl border p-4 pl-5 text-left text-sm font-bold transition ${
-                  selectedOption === option
+                className={`relative overflow-hidden rounded-2xl border p-4 pl-5 text-left text-sm font-bold transition ${selectedOption === option
                     ? isChecked
                       ? isCorrect
                         ? "border-emerald-500 bg-emerald-500/10 text-emerald-800 shadow-lg shadow-emerald-500/10"
@@ -1091,16 +1103,15 @@ function ExercisePracticePanel({
                     : isChecked
                       ? "cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-70"
                       : "border-border bg-background hover:bg-muted"
-                }`}
+                  }`}
               >
                 {isChecked && selectedOption === option ? (
                   <span className={`absolute inset-y-0 left-0 w-1.5 ${isCorrect ? "bg-emerald-500" : "bg-red-500"}`} />
                 ) : null}
                 <span className="flex items-center gap-3">
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
-                      selectedOption === option ? "bg-white/20 text-current" : "bg-primary/10 text-primary"
-                    }`}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${selectedOption === option ? "bg-white/20 text-current" : "bg-primary/10 text-primary"
+                      }`}
                   >
                     {String.fromCharCode(65 + optionIndex)}
                   </span>
@@ -1283,7 +1294,7 @@ function CertificateSidebarItem({ isCompleted, certificate }: { isCompleted: boo
           <h3 className="mt-1 text-sm font-black flex items-center gap-1.5 text-foreground">
             Сертифікат про завершення
           </h3>
-          
+
           {isCompleted ? (
             <div className="mt-2.5">
               <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium leading-relaxed">

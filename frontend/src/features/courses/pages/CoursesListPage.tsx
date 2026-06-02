@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -39,6 +39,9 @@ const SORT_OPTIONS: { value: NonNullable<CourseCatalogParams["sort_by"]>; label:
 ];
 
 export function CoursesListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlLanguageId = searchParams.get("languageId");
+
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [level, setLevel] = useState("");
@@ -46,6 +49,11 @@ export function CoursesListPage() {
   const [studyGoal, setStudyGoal] = useState("");
   const [access, setAccess] = useState("");
   const [sortBy, setSortBy] = useState<NonNullable<CourseCatalogParams["sort_by"]>>("newest");
+  const [languageId, setLanguageId] = useState(urlLanguageId ?? "");
+
+  useEffect(() => {
+    setLanguageId(urlLanguageId ?? "");
+  }, [urlLanguageId]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -68,15 +76,16 @@ export function CoursesListPage() {
     if (studyGoal) nextParams.study_goal = studyGoal;
     if (access === "free") nextParams.is_premium = false;
     if (access === "premium") nextParams.is_premium = true;
+    if (languageId) nextParams.language_id = Number(languageId);
 
     return nextParams;
-  }, [access, categoryId, debouncedSearch, level, sortBy, studyGoal]);
+  }, [access, categoryId, debouncedSearch, level, sortBy, studyGoal, languageId]);
 
   const { data, isLoading, isFetching, error } = useCoursesCatalog(params);
   const { data: categories = [] } = useCourseCategories();
 
   const courses = data?.data ?? [];
-  const hasActiveFilters = Boolean(search || categoryId || level || studyGoal || access || sortBy !== "newest");
+  const hasActiveFilters = Boolean(search || categoryId || level || studyGoal || access || languageId || sortBy !== "newest");
 
   const resetFilters = () => {
     setSearch("");
@@ -85,6 +94,15 @@ export function CoursesListPage() {
     setStudyGoal("");
     setAccess("");
     setSortBy("newest");
+    setLanguageId("");
+    setSearchParams({}, { replace: true });
+  };
+
+  const clearLanguageFilter = () => {
+    setLanguageId("");
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete("languageId");
+    setSearchParams(newParams, { replace: true });
   };
 
   return (
@@ -200,6 +218,28 @@ export function CoursesListPage() {
             ))}
           </FilterSelect>
         </div>
+
+        {languageId && (
+          <div className="mt-4 flex items-center gap-2 border-t border-border/50 pt-3">
+            <span className="text-xs font-semibold text-muted-foreground">Активна мова:</span>
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-all duration-200 ${languageId === "1"
+                ? "bg-indigo-50 border-indigo-200 text-indigo-700"
+                : languageId === "3"
+                  ? "bg-amber-50 border-amber-200 text-amber-800"
+                  : "bg-rose-50 border-rose-200 text-rose-700"
+              }`}>
+              {languageId === "1" ? "Англійська 🇬🇧" : languageId === "3" ? "Німецька 🇩🇪" : "Польська 🇵🇱"}
+              <button
+                type="button"
+                onClick={clearLanguageFilter}
+                className="ml-1 rounded-full p-0.5 hover:bg-black/5 text-muted-foreground hover:text-foreground transition-colors"
+                title="Скинути фільтр мови"
+              >
+                <span className="text-[10px] font-bold">✕</span>
+              </button>
+            </span>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
