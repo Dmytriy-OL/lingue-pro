@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Award, BarChart3, BookOpen, CheckCircle2, Flame, GraduationCap, Sparkles, Target, Trophy, Zap } from "lucide-react";
+import { ArrowRight, Award, BarChart3, BookOpen, CheckCircle2, Flame, GraduationCap, Target, Trophy } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getFullName } from "@/shared/lib/format";
