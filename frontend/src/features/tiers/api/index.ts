@@ -50,3 +50,19 @@ export function useMyTierSubscription() {
     },
   });
 }
+
+export function useCancelTierSubscription() {
+  const queryClient = useQueryClient();
+
+  return useMutation<TierSubscription, ApiError, void>({
+    mutationFn: async () => {
+      const { data } = await http.post<TierSubscription>(endpoints.tiers.cancel);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() });
+      queryClient.invalidateQueries({ queryKey: tiersQueryKeys.list() });
+      queryClient.invalidateQueries({ queryKey: tiersQueryKeys.mySubscription() });
+    },
+  });
+}

@@ -56,6 +56,7 @@ export const endpoints = {
     byId: (id: number | string) => `${API_PREFIX}/tiers/${id}`,
     purchase: (name: string) => `${API_PREFIX}/tiers/${name}/purchase`,
     mySubscription: `${API_PREFIX}/tiers/me/subscription`,
+    cancel: `${API_PREFIX}/tiers/me/cancel`,
   },
   tasks: {
     list: `${API_PREFIX}/tasks`,

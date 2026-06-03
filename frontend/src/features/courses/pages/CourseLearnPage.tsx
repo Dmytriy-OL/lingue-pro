@@ -27,6 +27,7 @@ import {
 
 import { useCourse, useSubmitExerciseAttempt } from "@/features/courses/api";
 import { useCourseCertificate } from "@/features/certificates/api";
+import { useMyTierSubscription } from "@/features/tiers/api";
 import type { ExercisePreview, LessonPreview } from "@/features/courses/types";
 
 interface LearnTopic {
@@ -821,6 +822,9 @@ function ExercisePracticePanel({
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
+  const [showCorrectAnswerAndExplanation, setShowCorrectAnswerAndExplanation] = useState(false);
+  const { data: subscription } = useMyTierSubscription();
+  const hasPro = subscription?.status === "active";
   const [recognizedSpeech, setRecognizedSpeech] = useState("");
   const [recordingError, setRecordingError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -878,6 +882,7 @@ function ExercisePracticePanel({
     setRecordedAudioUrl(null);
     setRecognizedSpeech("");
     setRecordingError(null);
+    setShowCorrectAnswerAndExplanation(false);
     onChangeExercise(activeIndex + 1);
   };
 
@@ -1164,12 +1169,12 @@ function ExercisePracticePanel({
               </span>
             </div>
 
-            <div className="grid gap-4 p-5 md:grid-cols-2">
+            <div className={`grid gap-4 p-5 ${hasPro && (isCorrect || showCorrectAnswerAndExplanation) && correctAnswer ? "md:grid-cols-2" : "grid-cols-1"}`}>
               <div className="rounded-2xl border border-border/70 bg-card p-4">
                 <p className="text-xs font-black uppercase tracking-wide text-muted-foreground">Твоя відповідь</p>
                 <p className="mt-2 text-sm font-bold">{isSpeakingExercise ? recognizedSpeech || "Мову не розпізнано" : userAnswer || "Відповідь не обрано"}</p>
               </div>
-              {correctAnswer ? (
+              {hasPro && (isCorrect || showCorrectAnswerAndExplanation) && correctAnswer ? (
                 <div className="rounded-2xl border border-border/70 bg-card p-4">
                   <p className="text-xs font-black uppercase tracking-wide text-muted-foreground">Правильна відповідь</p>
                   <p className="mt-2 text-sm font-bold text-emerald-700">{correctAnswer}</p>
@@ -1177,7 +1182,7 @@ function ExercisePracticePanel({
               ) : null}
             </div>
 
-            {exercise.explanation ? (
+            {hasPro && (isCorrect || showCorrectAnswerAndExplanation) && exercise.explanation ? (
               <div className="border-t border-border/70 bg-muted/30 p-5">
                 <p className="text-xs font-black uppercase tracking-wide text-primary">Пояснення</p>
                 <p className="mt-3 whitespace-pre-line text-sm font-medium leading-7 text-muted-foreground">{exercise.explanation}</p>
@@ -1185,6 +1190,15 @@ function ExercisePracticePanel({
             ) : null}
 
             <div className="flex flex-col gap-3 border-t border-border/70 p-5 sm:flex-row">
+              {hasPro && !isCorrect && !showCorrectAnswerAndExplanation ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCorrectAnswerAndExplanation(true)}
+                  className="inline-flex h-11 items-center justify-center rounded-2xl bg-amber-500 px-5 text-sm font-bold text-white transition hover:bg-amber-600"
+                >
+                  Показати правильну відповідь
+                </button>
+              ) : null}
               {!isCorrect ? (
                 <button
                   type="button"
@@ -1195,6 +1209,7 @@ function ExercisePracticePanel({
                     setRecordedAudioUrl(null);
                     setRecognizedSpeech("");
                     setRecordingError(null);
+                    setShowCorrectAnswerAndExplanation(false);
                   }}
                   className="inline-flex h-11 items-center justify-center rounded-2xl border border-border bg-background px-5 text-sm font-bold transition hover:bg-muted"
                 >
