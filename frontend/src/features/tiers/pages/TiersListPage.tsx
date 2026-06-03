@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, CheckCircle2, CreditCard, Crown, Loader2, ShieldCheck, Sparkles, X } from "lucide-react";
 
 import { useCurrentUser } from "@/features/auth/api/me";
-import { useMyTierSubscription, usePurchaseTier, useTiers } from "@/features/tiers/api";
+import { useCancelTierSubscription, useMyTierSubscription, usePurchaseTier, useTiers } from "@/features/tiers/api";
 import type { Tier } from "@/features/tiers/types";
 
 type TierView = {
@@ -57,6 +57,7 @@ export function TiersListPage() {
   const { data: user } = useCurrentUser();
   const { data: subscription } = useMyTierSubscription();
   const purchaseTier = usePurchaseTier();
+  const cancelSubscription = useCancelTierSubscription();
 
   const tiers = tiersData?.data ?? [];
   const freeTier = findTier(tiers, "free");
@@ -198,12 +199,27 @@ export function TiersListPage() {
                     {canBuy && !purchaseTier.isPending ? <ArrowRight className="h-4 w-4" /> : null}
                   </button>
                   {isPro && activeSubscription ? (
-                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm">
-                      <p className="font-bold text-emerald-600">Pro активний</p>
-                      <p className="mt-1 text-muted-foreground">
-                        Ваш преміум-доступ діє до {formatDate(activeSubscription.expires_at)}.
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">Після завершення підписки тариф автоматично повернеться на Free.</p>
+                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm flex flex-col gap-3">
+                      <div>
+                        <p className="font-bold text-emerald-600">Pro активний</p>
+                        <p className="mt-1 text-muted-foreground">
+                          Ваш преміум-доступ діє до {formatDate(activeSubscription.expires_at)}.
+                        </p>
+                        <p className="mt-1 text-[11px] text-muted-foreground">Після завершення підписки тариф автоматично повернеться на Free.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm("Ви впевнені, що хочете скасувати Pro підписку?")) {
+                            cancelSubscription.mutate();
+                          }
+                        }}
+                        disabled={cancelSubscription.isPending}
+                        className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-destructive/10 text-destructive border border-destructive/20 text-xs font-bold transition hover:bg-destructive hover:text-white disabled:opacity-60"
+                      >
+                        {cancelSubscription.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        Скасувати підписку
+                      </button>
                     </div>
                   ) : null}
                 </div>
@@ -221,6 +237,11 @@ export function TiersListPage() {
       {purchaseTier.error ? (
         <div className="relative rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
           {purchaseTier.error.message}
+        </div>
+      ) : null}
+      {cancelSubscription.error ? (
+        <div className="relative rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
+          {cancelSubscription.error.message}
         </div>
       ) : null}
 
