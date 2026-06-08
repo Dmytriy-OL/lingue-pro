@@ -11,11 +11,13 @@ import {
   Search,
   SearchX,
   Sparkles,
+  Heart,
 } from "lucide-react";
 
 import { PageHeader } from "@/shared/components/PageHeader";
-import { useCourseCategories, useCoursesCatalog } from "@/features/courses/api";
+import { useCourseCategories, useCoursesCatalog, useMyFavorites, useAddFavorite, useRemoveFavorite } from "@/features/courses/api";
 import type { Course, CourseCatalogParams } from "@/features/courses/types";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const formatter = new Intl.NumberFormat("uk-UA", {
   style: "currency",
@@ -83,6 +85,16 @@ export function CoursesListPage() {
 
   const { data, isLoading, isFetching, error } = useCoursesCatalog(params);
   const { data: categories = [] } = useCourseCategories();
+
+  const { isAuthenticated } = useAuth();
+  const { data: favoritesData } = useMyFavorites(
+    { page: 1, items_per_page: 100 },
+    { enabled: isAuthenticated }
+  );
+
+  const favoriteCourseIds = useMemo(() => {
+    return new Set(favoritesData?.data?.map((fav) => fav.course_id) ?? []);
+  }, [favoritesData]);
 
   const courses = data?.data ?? [];
   const hasActiveFilters = Boolean(search || categoryId || level || studyGoal || access || languageId || sortBy !== "newest");
@@ -268,7 +280,11 @@ export function CoursesListPage() {
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
+            <CourseCard
+              key={course.id}
+              course={course}
+              isFavorited={favoriteCourseIds.has(course.id)}
+            />
           ))}
         </div>
       )}
@@ -276,7 +292,26 @@ export function CoursesListPage() {
   );
 }
 
-export function CourseCard({ course }: { course: Course }) {
+export function CourseCard({ course, isFavorited }: { course: Course; isFavorited: boolean }) {
+  const { isAuthenticated } = useAuth();
+  const { mutate: addFavorite, isPending: isAdding } = useAddFavorite();
+  const { mutate: removeFavorite, isPending: isRemoving } = useRemoveFavorite();
+  const isFavoritePending = isAdding || isRemoving;
+
+  const handleFavoriteClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      alert("Потрібно авторизуватися, щоб додавати курси в улюблені");
+      return;
+    }
+    if (isFavorited) {
+      removeFavorite(course.id);
+    } else {
+      addFavorite(course.id);
+    }
+  };
+
   const accessLabel = course.is_premium ? "Pro course" : "Free access";
   const priceLabel = course.is_premium ? "Доступно з Pro" : course.price > 0 ? formatter.format(course.price) : "Безкоштовно";
 
@@ -297,9 +332,20 @@ export function CourseCard({ course }: { course: Course }) {
           <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
             <GraduationCap className="h-6 w-6" />
           </div>
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
-            {course.level}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+              {course.level}
+            </span>
+            <button
+              type="button"
+              onClick={handleFavoriteClick}
+              disabled={isFavoritePending}
+              className="rounded-full bg-white/15 p-2 backdrop-blur transition hover:bg-white/25 active:scale-95 disabled:opacity-50"
+              title={isFavorited ? "Видалити з улюблених" : "Додати в улюблені"}
+            >
+              <Heart className={`h-4.5 w-4.5 transition-all ${isFavorited ? "fill-rose-500 text-rose-500" : "text-white hover:scale-110"}`} />
+            </button>
+          </div>
         </div>
         {course.is_premium ? (
           <div className="relative mt-7 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur">
