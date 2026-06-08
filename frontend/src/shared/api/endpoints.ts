@@ -9,6 +9,7 @@ export const endpoints = {
     forgotPassword: `${API_PREFIX}/auth/forgot-password`,
     forgotPasswordVerify: `${API_PREFIX}/auth/forgot-password-verify`,
     createdPassword: `${API_PREFIX}/auth/created-password`,
+    google: `${API_PREFIX}/auth/google`,
     logout: `${API_PREFIX}/logout`,
   },
   register: {
@@ -42,6 +43,8 @@ export const endpoints = {
     meEnrollments: `${API_PREFIX}/courses/me/enrollments`,
     courseCertificate: (courseId: number | string) => `${API_PREFIX}/courses/${courseId}/certificate`,
     certificateFile: (id: number | string) => `${API_PREFIX}/courses/${id}/certificate-file`,
+    favorites: `${API_PREFIX}/courses/me/favorites`,
+    favorite: (id: number | string) => `${API_PREFIX}/courses/${id}/favorite`,
   },
   certificates: {
     verify: (code: string) => `${API_PREFIX}/certificates/verify/${code}`,
