@@ -750,7 +750,7 @@ export function LandingPage() {
           ) : popularCourses.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               {popularCourses.map((course) => (
-                <CourseCard key={course.id} course={course} />
+                <CourseCard key={course.id} course={course} isFavorited={false} />
               ))}
             </div>
           ) : (
