@@ -9,10 +9,10 @@ import type {
   Course,
   CourseCatalogParams,
   CourseCategory,
-  CourseCreate,
   CourseDetails,
   ExerciseAttempt,
   CourseUpdate,
+  CourseFavorite,
 } from "@/features/courses/types";
 
 export const coursesQueryKeys = {
@@ -23,19 +23,10 @@ export const coursesQueryKeys = {
     [...coursesQueryKeys.all, "catalog", params] as const,
   categories: () => [...coursesQueryKeys.all, "categories"] as const,
   detail: (id: number | string) => [...coursesQueryKeys.all, "detail", id] as const,
+  favorites: (params?: PaginationParams) =>
+    [...coursesQueryKeys.all, "favorites", params] as const,
 };
 
-export function useCourses(params?: PaginationParams) {
-  return useQuery<Paginated<Course>, ApiError>({
-    queryKey: coursesQueryKeys.list(params),
-    queryFn: async () => {
-      const { data } = await http.get<Paginated<Course>>(endpoints.courses.list, {
-        params,
-      });
-      return data;
-    },
-  });
-}
 
 export function useCourse(id: number | string) {
   return useQuery<CourseDetails, ApiError>({
@@ -106,17 +97,6 @@ export function useEnrollCourse() {
   });
 }
 
-export function useCreateCourse() {
-  const qc = useQueryClient();
-
-  return useMutation<Course, ApiError, CourseCreate>({
-    mutationFn: async (payload) => {
-      const { data } = await http.post<Course>(endpoints.courses.list, payload);
-      return data;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: coursesQueryKeys.all }),
-  });
-}
 
 export function useUpdateCourse(id: number | string) {
   const qc = useQueryClient();
@@ -166,5 +146,46 @@ export function useDeleteCourse() {
       await http.delete(endpoints.courses.byId(id));
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: coursesQueryKeys.all }),
+  });
+}
+
+export function useMyFavorites(params?: PaginationParams, options?: { enabled?: boolean }) {
+  return useQuery<Paginated<CourseFavorite>, ApiError>({
+    queryKey: coursesQueryKeys.favorites(params),
+    queryFn: async () => {
+      const { data } = await http.get<Paginated<CourseFavorite>>(endpoints.courses.favorites, {
+        params,
+      });
+      return data;
+    },
+    ...options,
+  });
+}
+
+export function useAddFavorite() {
+  const qc = useQueryClient();
+
+  return useMutation<MessageResponse, ApiError, number | string>({
+    mutationFn: async (id) => {
+      const { data } = await http.post<MessageResponse>(endpoints.courses.favorite(id));
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: coursesQueryKeys.all });
+    },
+  });
+}
+
+export function useRemoveFavorite() {
+  const qc = useQueryClient();
+
+  return useMutation<MessageResponse, ApiError, number | string>({
+    mutationFn: async (id) => {
+      const { data } = await http.delete<MessageResponse>(endpoints.courses.favorite(id));
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: coursesQueryKeys.all });
+    },
   });
 }

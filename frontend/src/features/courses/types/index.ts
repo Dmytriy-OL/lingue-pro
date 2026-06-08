@@ -132,3 +132,11 @@ export interface CourseCreate {
 }
 
 export type CourseUpdate = Partial<CourseCreate>;
+
+export interface CourseFavorite {
+  id: number;
+  user_id: number;
+  course_id: number;
+  created_at: string;
+  course: Course;
+}
