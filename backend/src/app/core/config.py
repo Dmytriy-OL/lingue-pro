@@ -13,6 +13,7 @@ class AppSettings(BaseSettings):
     LICENSE_NAME: str | None = None
     CONTACT_NAME: str | None = None
     CONTACT_EMAIL: str | None = None
+    GOOGLE_CLIENT_ID: str | None = None
 
 
 class CryptSettings(BaseSettings):

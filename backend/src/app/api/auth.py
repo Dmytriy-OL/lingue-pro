@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, UTC
 from typing import Annotated
+import httpx
+from pydantic import BaseModel
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.security import OAuth2PasswordRequestForm
@@ -9,6 +11,7 @@ from ..api.deps.dependencies import rate_limiter_dependency
 from ..core.config import settings
 from ..core.db.database import async_get_db
 from ..core.exceptions.http_exceptions import BadRequestException, UnauthorizedException
+from ..core.logger import logging
 from ..core.schemas import Token, MessageOut, RefreshRequest
 from ..core.security import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
@@ -23,7 +26,9 @@ from ..core.utils.email import send_verification_email, password_change_letter
 from ..crud.crud_teachers import crud_teachers
 from ..crud.crud_users import crud_users
 from ..schemas.auth import UserEmailResend
-from ..schemas.user import UserPasswordReset
+from ..schemas.user import UserPasswordReset, UserCreateInternal
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -220,3 +225,92 @@ async def created_new_password(
         "refresh_token": refresh_token,
         "token_type": "bearer"
     }
+
+
+async def verify_google_token(credential: str) -> dict | None:
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": credential},
+                timeout=10.0
+            )
+            if response.status_code != 200:
+                logger.error(f"Google token info returned status {response.status_code}: {response.text}")
+                return None
+            payload = response.json()
+            if settings.GOOGLE_CLIENT_ID:
+                if payload.get("aud") != settings.GOOGLE_CLIENT_ID:
+                    logger.warning("Google token audience mismatch")
+                    return None
+            return payload
+        except Exception as e:
+            logger.error(f"Error verifying Google token: {e}")
+            return None
+
+
+class GoogleLoginRequest(BaseModel):
+    credential: str
+
+
+@router.post("/google", response_model=Token, dependencies=[Depends(rate_limiter_dependency)])
+async def login_with_google(
+    payload: GoogleLoginRequest,
+    db: Annotated[AsyncSession, Depends(async_get_db)]
+) -> Token:
+    google_data = await verify_google_token(payload.credential)
+    if not google_data:
+        raise UnauthorizedException("Invalid Google token.")
+
+    email = google_data.get("email")
+    if not email:
+        raise BadRequestException("Google token does not contain email.")
+
+    user = await crud_users.get(db=db, email=email, is_deleted=False)
+
+    if not user:
+        # Create user (student)
+        name = google_data.get("given_name", google_data.get("name", "User"))
+        surname = google_data.get("family_name", "")
+        picture = google_data.get("picture", "https://www.profileimageurl.com")
+        
+        create_schema = UserCreateInternal(
+            name=name,
+            surname=surname,
+            email=email,
+            hashed_password=None,
+            verification_token=None,
+            token_expires_at=None,
+            tier_id=1,
+            is_email_verified=True,
+            registration_completed_at=datetime.now(UTC).replace(tzinfo=None),
+            profile_image_url=picture
+        )
+        user = await crud_users.create(db=db, object=create_schema, schema_to_select=None)
+    else:
+        # If user exists but email is not verified (registered via email previously)
+        if not user.get("is_email_verified"):
+            await crud_users.update(
+                db=db,
+                id=user["id"],
+                object={
+                    "is_email_verified": True,
+                    "registration_completed_at": datetime.now(UTC).replace(tzinfo=None)
+                }
+            )
+            user["is_email_verified"] = True
+
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    token_payload = {
+        "sub": user["email"],
+        "role": "student"
+    }
+
+    access_token = await create_access_token(data=token_payload, expires_delta=access_token_expires)
+    refresh_token = await create_refresh_token(data=token_payload)
+
+    return Token(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_type="bearer"
+    )
