@@ -58,10 +58,13 @@ class UserCreate(UserBase):
 
 
 class UserCreateInternal(UserBase):
-    hashed_password: str
-    verification_token: str
-    token_expires_at: datetime
+    hashed_password: Optional[str] = None
+    verification_token: Optional[str] = None
+    token_expires_at: Optional[datetime] = None
     tier_id: int | None = None
+    is_email_verified: bool = False
+    registration_completed_at: Optional[datetime] = None
+    profile_image_url: Optional[str] = None
 
 
 class UserUpdate(BaseModel):

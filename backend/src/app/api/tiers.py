@@ -113,6 +113,10 @@ async def read_my_tier_subscription(
     current_user: Annotated[dict, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(async_get_db)],
 ) -> UserTierSubscriptionRead | None:
+    user_tier = None
+    if current_user.get("tier_id") is not None:
+        user_tier = await crud_tiers.get(db=db, id=current_user["tier_id"], schema_to_select=TierRead)
+
     result = await db.execute(
         select(UserTierSubscription)
         .where(UserTierSubscription.user_id == current_user["id"])
@@ -120,8 +124,90 @@ async def read_my_tier_subscription(
         .limit(1)
     )
     subscription = result.scalar_one_or_none()
-    if subscription is None:
+
+    if user_tier and user_tier["name"].lower() in {"pro", "premium"}:
+        if subscription and subscription.tier_id == current_user["tier_id"]:
+            return UserTierSubscriptionRead(
+                id=subscription.id,
+                user_id=subscription.user_id,
+                tier_id=subscription.tier_id,
+                tier_name=user_tier["name"],
+                status=subscription.status,
+                payment_provider=subscription.payment_provider,
+                payment_reference=subscription.payment_reference,
+                amount=subscription.amount,
+                currency=subscription.currency,
+                started_at=subscription.started_at,
+                expires_at=subscription.expires_at,
+                created_at=subscription.created_at,
+            )
+        else:
+            now_dt = datetime.now(UTC)
+            return UserTierSubscriptionRead(
+                id=0,
+                user_id=current_user["id"],
+                tier_id=user_tier["id"],
+                tier_name=user_tier["name"],
+                status=SubscriptionStatus.ACTIVE,
+                payment_provider="admin",
+                payment_reference=f"admin_{uuid4().hex}",
+                amount=0.0,
+                currency="USD",
+                started_at=now_dt,
+                expires_at=now_dt + timedelta(days=3650),
+                created_at=now_dt,
+            )
+
+    if subscription is None or subscription.tier_id != current_user["tier_id"]:
         return None
+
+    db_tier = await crud_tiers.get(db=db, id=subscription.tier_id, schema_to_select=TierRead)
+    if db_tier is None:
+        raise NotFoundException("Tier not found")
+
+    return UserTierSubscriptionRead(
+        id=subscription.id,
+        user_id=subscription.user_id,
+        tier_id=subscription.tier_id,
+        tier_name=db_tier["name"],
+        status=subscription.status,
+        payment_provider=subscription.payment_provider,
+        payment_reference=subscription.payment_reference,
+        amount=subscription.amount,
+        currency=subscription.currency,
+        started_at=subscription.started_at,
+        expires_at=subscription.expires_at,
+        created_at=subscription.created_at,
+    )
+
+
+@router.post("/tiers/me/cancel", response_model=UserTierSubscriptionRead)
+async def cancel_my_tier_subscription(
+    request: Request,
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(async_get_db)],
+) -> Any:
+    result = await db.execute(
+        select(UserTierSubscription)
+        .where(
+            UserTierSubscription.user_id == current_user["id"],
+            UserTierSubscription.status == SubscriptionStatus.ACTIVE,
+        )
+        .order_by(desc(UserTierSubscription.created_at))
+        .limit(1)
+    )
+    subscription = result.scalar_one_or_none()
+    if subscription is None:
+        raise NotFoundException("No active subscription found")
+
+    subscription.status = SubscriptionStatus.CANCELLED
+
+    free_tier = await crud_tiers.get(db=db, name="free", schema_to_select=TierRead)
+    if free_tier:
+        await crud_users.update(db=db, object={"tier_id": free_tier["id"]}, id=current_user["id"])
+
+    await db.commit()
+    await db.refresh(subscription)
 
     db_tier = await crud_tiers.get(db=db, id=subscription.tier_id, schema_to_select=TierRead)
     if db_tier is None:
