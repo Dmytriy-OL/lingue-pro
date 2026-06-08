@@ -13,6 +13,7 @@ import {
   type RegisterTeacherFormValues,
   type RegisterUserFormValues,
 } from "@/features/auth/schemas/authSchemas";
+import { GoogleLoginButton } from "./GoogleLoginButton";
 
 type Role = "student" | "teacher";
 
@@ -27,6 +28,19 @@ export function RegisterForm() {
         <StudentForm sentTo={sentTo} setSentTo={setSentTo} />
       ) : (
         <TeacherForm sentTo={sentTo} setSentTo={setSentTo} />
+      )}
+      {!sentTo && (
+        <>
+          <div className="relative my-2">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+            </div>
+          </div>
+          <GoogleLoginButton />
+        </>
       )}
     </div>
   );
