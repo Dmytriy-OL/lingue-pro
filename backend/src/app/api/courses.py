@@ -163,26 +163,6 @@ async def write_course(
     return created_course
 
 
-@router.get("", response_model=PaginatedListResponse[CourseRead])
-async def read_courses(
-    request: Request,
-    db: Annotated[AsyncSession, Depends(async_get_db)],
-    page: int = 1,
-    items_per_page: int = 10,
-) -> dict[str, Any]:
-    base_query = select(Course).options(selectinload(Course.categories)).order_by(Course.created_at.desc(), Course.id.desc())
-    total_query = select(func.count()).select_from(base_query.order_by(None).subquery())
-    total_count = (await db.execute(total_query)).scalar_one()
-
-    query = base_query.offset(compute_offset(page, items_per_page)).limit(items_per_page)
-    result = await db.execute(query)
-    courses = result.scalars().all()
-    return paginated_response(
-        crud_data={"data": [CourseRead.model_validate(course) for course in courses], "total_count": total_count},
-        page=page,
-        items_per_page=items_per_page,
-    )
-
 
 @router.get("/catalog", response_model=PaginatedListResponse[CourseRead])
 async def read_courses_catalog(
@@ -254,56 +234,6 @@ async def read_courses_catalog(
         page=page,
         items_per_page=items_per_page,
     )
-
-
-@router.get("/recommended", response_model=list[CourseRead])
-async def read_recommended_courses(
-    request: Request,
-    current_user: Annotated[dict[str, Any], Depends(get_current_user)],
-    db: Annotated[AsyncSession, Depends(async_get_db)],
-    limit: int = 20,
-) -> list[CourseRead]:
-    if current_user.get("account_type") != "student":
-        raise ForbiddenException("Only students can get course recommendations")
-
-    safe_limit = min(max(limit, 1), 50)
-    prefs_result = await db.execute(select(UserLanguage).where(UserLanguage.user_id == current_user["id"]))
-    user_preferences = prefs_result.scalars().all()
-    if not user_preferences:
-        return []
-
-    language_ids = {pref.language_id for pref in user_preferences}
-    courses_result = await db.execute(
-        select(Course)
-        .options(selectinload(Course.categories))
-        .where(Course.status == CourseStatus.PUBLISHED)
-        .where(Course.language_id.in_(language_ids))
-    )
-    candidate_courses = courses_result.scalars().all()
-    if not candidate_courses:
-        return []
-
-    def score_course(course: Course) -> int:
-        best_score = 0
-        for pref in user_preferences:
-            if pref.language_id != course.language_id:
-                continue
-            score = 2  # language match
-            if pref.level == course.level.value:
-                score += 2
-            if pref.study_goal and pref.study_goal == course.study_goal.value:
-                score += 1
-            if score > best_score:
-                best_score = score
-        return best_score
-
-    sorted_courses = sorted(
-        candidate_courses,
-        key=lambda course: (score_course(course), course.created_at, course.id),
-        reverse=True,
-    )
-    top_courses = sorted_courses[:safe_limit]
-    return [CourseRead.model_validate(course) for course in top_courses]
 
 
 @router.get("/me/favorites", response_model=PaginatedListResponse[CourseFavoriteRead])
@@ -554,9 +484,9 @@ async def submit_exercise_attempt(
         await db.commit()
         await db.refresh(xp_balance)
 
-    # Calculate course progress and generate certificate if progress is 100%
+    # Розрахунок прогресу курсу та генерація сертифіката, якщо прогрес 100%
     if is_correct:
-        # Find the course associated with this exercise
+        # Знаходимо курс, пов'язаний з цією вправою
         exercise_db_row = await db.execute(
             select(Exercise.lesson_id, Lesson.course_id)
             .join(Lesson, Lesson.id == Exercise.lesson_id)
@@ -566,7 +496,7 @@ async def submit_exercise_attempt(
         if exercise_info is not None:
             course_id = exercise_info.course_id
             
-            # Fetch all exercise IDs for this course
+            # Отримуємо ID всіх вправ для цього курсу
             course_exercises_res = await db.execute(
                 select(Exercise.id)
                 .join(Lesson, Lesson.id == Exercise.lesson_id)
@@ -574,7 +504,7 @@ async def submit_exercise_attempt(
             )
             all_course_exercise_ids = {r for r in course_exercises_res.scalars().all()}
             
-            # Fetch completed exercise IDs for this user in this course
+            # Отримуємо ID виконаних вправ для цього користувача в цьому курсі
             completed_res = await db.execute(
                 select(ExerciseAttempt.exercise_id)
                 .join(Exercise, Exercise.id == ExerciseAttempt.exercise_id)
@@ -586,10 +516,10 @@ async def submit_exercise_attempt(
                 )
             )
             completed_exercise_ids = {r for r in completed_res.scalars().all()}
-            # Add the current correct exercise just in case the attempt transaction is not yet synced in the above SELECT
+            # Додаємо поточну правильну вправу про всяк випадок, якщо транзакція спроби ще не синхронізована у вищевказаному SELECT
             completed_exercise_ids.add(exercise_id)
             
-            # Calculate progress percent
+            # Розраховуємо відсоток прогресу
             if all_course_exercise_ids:
                 progress_percent = int((len(completed_exercise_ids & all_course_exercise_ids) / len(all_course_exercise_ids)) * 100)
             else:
@@ -597,7 +527,7 @@ async def submit_exercise_attempt(
             
             progress_percent = min(max(progress_percent, 0), 100)
             
-            # Update CourseEnrollment
+            # Оновлюємо реєстрацію на курс (CourseEnrollment)
             enrollment_result = await db.execute(
                 select(CourseEnrollment)
                 .where(CourseEnrollment.user_id == current_user["id"])
@@ -609,7 +539,7 @@ async def submit_exercise_attempt(
                 if progress_percent == 100:
                     enrollment.status = EnrollmentStatus.COMPLETED
                     
-                    # Auto-generate UserCertificate if not already exists
+                    # Автоматично генеруємо сертифікат (UserCertificate), якщо він ще не існує
                     cert_res = await db.execute(
                         select(UserCertificate)
                         .where(UserCertificate.user_id == current_user["id"])

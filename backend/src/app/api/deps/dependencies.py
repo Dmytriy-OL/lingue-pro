@@ -46,8 +46,8 @@ async def get_current_user(
         synced_tier_id = await sync_expired_user_tier(user=user, db=db)
         if synced_tier_id is not None:
             user["tier_id"] = synced_tier_id
-        
-        # Fetch actual user total XP and calculate level
+
+        # Отримання XP користувача та розрахунок рівня
         xp_result = await db.execute(select(UserXpBalance.total_xp).where(UserXpBalance.user_id == user["id"]))
         total_xp = xp_result.scalar_one_or_none() or 0
         level = total_xp // 100 + 1
@@ -102,6 +102,7 @@ async def get_current_student(current_user: Annotated[dict, Depends(get_current_
 
 
 async def get_optional_user(request: Request, db: AsyncSession = Depends(async_get_db)) -> dict | None:
+    """Retrieve the current user if authenticated, otherwise return None."""
     token = request.headers.get("Authorization")
     if not token:
         return None
