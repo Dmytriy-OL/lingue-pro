@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -12,12 +13,14 @@ import {
   PlayCircle,
   Sparkles,
   Award,
+  Heart,
 } from "lucide-react";
 
-import { useCourse, useEnrollCourse } from "@/features/courses/api";
+import { useCourse, useEnrollCourse, useMyFavorites, useAddFavorite, useRemoveFavorite } from "@/features/courses/api";
 import { useMyTierSubscription } from "@/features/tiers/api";
 import { useCourseCertificate } from "@/features/certificates/api";
 import type { CourseUnitPreview, LessonPreview } from "@/features/courses/types";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const formatter = new Intl.NumberFormat("uk-UA", {
   style: "currency",
@@ -32,6 +35,34 @@ export function CourseDetailPage() {
   const enrollCourse = useEnrollCourse();
   const hasPro = subscription?.status === "active";
   const isEnrolled = course?.is_enrolled || Boolean(enrollCourse.data);
+
+  const { isAuthenticated } = useAuth();
+  const { mutate: addFavorite, isPending: isAdding } = useAddFavorite();
+  const { mutate: removeFavorite, isPending: isRemoving } = useRemoveFavorite();
+  const isFavoritePending = isAdding || isRemoving;
+
+  const { data: favoritesData } = useMyFavorites(
+    { page: 1, items_per_page: 100 },
+    { enabled: isAuthenticated }
+  );
+
+  const isFavorited = useMemo(() => {
+    if (!course || !favoritesData?.data) return false;
+    return favoritesData.data.some((fav) => fav.course_id === course.id);
+  }, [course, favoritesData]);
+
+  const handleFavoriteClick = () => {
+    if (!isAuthenticated) {
+      alert("Потрібно авторизуватися, щоб додавати курси в улюблені");
+      return;
+    }
+    if (!course) return;
+    if (isFavorited) {
+      removeFavorite(course.id);
+    } else {
+      addFavorite(course.id);
+    }
+  };
 
   const handleEnroll = async () => {
     if (!id || (course?.is_premium && !hasPro)) return;
@@ -88,13 +119,24 @@ export function CourseDetailPage() {
     <section className="relative -m-4 flex flex-col gap-7 overflow-hidden rounded-[2rem] bg-gradient-to-br from-background via-primary/5 to-indigo-500/10 p-4 md:-m-6 md:p-6">
       <div className="pointer-events-none absolute -right-28 top-20 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
       <div className="pointer-events-none absolute -left-28 top-[520px] h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
-      <Link
-        to="/courses"
-        className="relative inline-flex w-fit items-center gap-2 rounded-full border border-border/70 bg-background/80 px-4 py-2 text-sm font-semibold text-muted-foreground shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:text-foreground hover:shadow-md"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        До каталогу курсів
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          to="/courses"
+          className="relative inline-flex w-fit items-center gap-2 rounded-full border border-border/70 bg-background/80 px-4 py-2 text-sm font-semibold text-muted-foreground shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:text-foreground hover:shadow-md"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          До каталогу курсів
+        </Link>
+        <button
+          type="button"
+          onClick={handleFavoriteClick}
+          disabled={isFavoritePending}
+          className="relative inline-flex items-center justify-center rounded-full border border-border/70 bg-background/80 p-2.5 text-muted-foreground shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:text-rose-500 hover:shadow-md active:scale-95 disabled:opacity-50"
+          title={isFavorited ? "Видалити з улюблених" : "Додати в улюблені"}
+        >
+          <Heart className={`h-5 w-5 transition-colors ${isFavorited ? "fill-rose-500 text-rose-500" : ""}`} />
+        </button>
+      </div>
 
       <div className="relative overflow-hidden rounded-[2rem] border border-white/40 bg-card/85 shadow-2xl shadow-primary/10 backdrop-blur">
         <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-primary to-indigo-600 p-7 text-primary-foreground md:p-10">
