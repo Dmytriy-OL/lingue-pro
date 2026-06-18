@@ -377,6 +377,21 @@ async def read_course_details_for_student(
         .where(CourseEnrollment.course_id == course_id)
     )
     enrollment = enrollment_result.scalar_one_or_none()
+
+    total_exercises_count = sum(len(lesson.exercises) for lesson in course.lessons)
+    if total_exercises_count > 0:
+        calculated_progress = int((len(completed_exercise_ids) / total_exercises_count) * 100)
+    else:
+        calculated_progress = 100
+    calculated_progress = min(max(calculated_progress, 0), 100)
+
+    if enrollment is not None:
+        calculated_status = EnrollmentStatus.COMPLETED if calculated_progress == 100 else EnrollmentStatus.ENROLLED
+        if enrollment.progress_percent != calculated_progress or enrollment.status != calculated_status:
+            enrollment.progress_percent = calculated_progress
+            enrollment.status = calculated_status
+            await db.commit()
+
     is_enrolled = enrollment is not None and enrollment.status != EnrollmentStatus.CANCELLED
     progress_percent = enrollment.progress_percent if enrollment is not None else 0
     enrollment_status = enrollment.status if enrollment is not None else None

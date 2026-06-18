@@ -102,7 +102,6 @@ async def get_current_student(current_user: Annotated[dict, Depends(get_current_
 
 
 async def get_optional_user(request: Request, db: AsyncSession = Depends(async_get_db)) -> dict | None:
-    """Retrieve the current user if authenticated, otherwise return None."""
     token = request.headers.get("Authorization")
     if not token:
         return None
