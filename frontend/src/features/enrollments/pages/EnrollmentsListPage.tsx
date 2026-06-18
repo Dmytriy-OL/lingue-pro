@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, GraduationCap, Layers3, Sparkles, Trash2, Heart } from "lucide-react";
+import { BookOpen, Clock, GraduationCap, Layers3, Sparkles, Trash2, Heart, CheckCircle2 } from "lucide-react";
 
 import { useMyEnrollments, useUnenrollCourse } from "@/features/enrollments/api";
 import type { CourseEnrollment } from "@/features/enrollments/types";
@@ -10,6 +10,7 @@ import type { CourseFavorite } from "@/features/courses/types";
 
 export function EnrollmentsListPage() {
   const [activeTab, setActiveTab] = useState<"enrolled" | "favorites">("enrolled");
+  const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
 
   const { data, isLoading, isError, error, isFetching } = useMyEnrollments({
     page: 1,
@@ -32,8 +33,8 @@ export function EnrollmentsListPage() {
   const enrollments = data?.data ?? [];
   const favorites = favoritesData?.data ?? [];
 
-  const activeCount = enrollments.filter((enrollment) => enrollment.status === "enrolled").length;
-  const completedCount = enrollments.filter((enrollment) => enrollment.status === "completed").length;
+  const completedCount = enrollments.filter((enrollment) => enrollment.progress_percent === 100 || enrollment.status === "completed").length;
+  const activeCount = enrollments.length - completedCount;
   const averageProgress = enrollments.length > 0
     ? Math.round(enrollments.reduce((total, enrollment) => total + enrollment.progress_percent, 0) / enrollments.length)
     : 0;
@@ -42,6 +43,13 @@ export function EnrollmentsListPage() {
   const currentIsError = activeTab === "enrolled" ? isError : isFavoritesError;
   const currentError = activeTab === "enrolled" ? error : favoritesError;
   const currentIsFetching = activeTab === "enrolled" ? isFetching : isFavoritesFetching;
+
+  const filteredEnrollments = enrollments.filter((enrollment) => {
+    const isCompleted = enrollment.progress_percent === 100 || enrollment.status === "completed";
+    if (filter === "active") return !isCompleted;
+    if (filter === "completed") return isCompleted;
+    return true;
+  });
 
   return (
     <section className="relative -m-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-background via-primary/5 to-indigo-500/10 p-4 md:-m-6 md:p-6">
@@ -63,7 +71,7 @@ export function EnrollmentsListPage() {
                   Курси, на які ти записався
                 </h1>
                 <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 md:text-lg">
-                  Тут зібрані твої активні навчальні маршрути, прогрес проходження та швидкий перехід до матеріалів курсу.
+                  Тут зібрані твої active навчальні маршрути, прогрес проходження та швидкий перехід до матеріалів курсу.
                 </p>
               </div>
 
@@ -149,10 +157,75 @@ export function EnrollmentsListPage() {
                 </Link>
               </div>
             ) : (
-              <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {enrollments.map((enrollment) => (
-                  <EnrollmentCard key={enrollment.id} enrollment={enrollment} />
-                ))}
+              <div className="flex flex-col gap-6">
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <button
+                    onClick={() => setFilter("all")}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                      filter === "all"
+                        ? "bg-gradient-to-r from-primary to-indigo-600 text-white shadow-md shadow-primary/25 scale-100"
+                        : "bg-muted hover:bg-muted/80 text-muted-foreground scale-95"
+                    }`}
+                  >
+                    Усі ({enrollments.length})
+                  </button>
+                  <button
+                    onClick={() => setFilter("active")}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                      filter === "active"
+                        ? "bg-gradient-to-r from-primary to-indigo-600 text-white shadow-md shadow-primary/25 scale-100"
+                        : "bg-muted hover:bg-muted/80 text-muted-foreground scale-95"
+                    }`}
+                  >
+                    В процесі ({activeCount})
+                  </button>
+                  <button
+                    onClick={() => setFilter("completed")}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                      filter === "completed"
+                        ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/25 scale-100"
+                        : "bg-muted hover:bg-muted/80 text-muted-foreground scale-95"
+                    }`}
+                  >
+                    Завершені ({completedCount})
+                  </button>
+                </div>
+
+                {filteredEnrollments.length === 0 ? (
+                  filter === "completed" ? (
+                    <div className="rounded-3xl border border-dashed bg-background/70 p-10 text-center">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500">
+                        <GraduationCap className="h-7 w-7 animate-bounce" />
+                      </div>
+                      <h3 className="mt-4 text-xl font-bold">Немає завершених курсів</h3>
+                      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                        Продовжуй навчання, щоб завершити свій перший курс на 100%!
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-3xl border border-dashed bg-background/70 p-10 text-center">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                        <Sparkles className="h-7 w-7 animate-pulse" />
+                      </div>
+                      <h3 className="mt-4 text-xl font-bold">Усі курси завершено!</h3>
+                      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                        Вітаємо! Ти пройшов усі свої курси. Обери нові курси в каталозі.
+                      </p>
+                      <Link
+                        to="/courses"
+                        className="mt-5 inline-flex h-11 items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
+                      >
+                        Перейти до каталогу
+                      </Link>
+                    </div>
+                  )
+                ) : (
+                  <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    {filteredEnrollments.map((enrollment) => (
+                      <EnrollmentCard key={enrollment.id} enrollment={enrollment} />
+                    ))}
+                  </div>
+                )}
               </div>
             )
           ) : (
@@ -193,6 +266,7 @@ export function EnrollmentsListPage() {
 function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
   const course = enrollment.course;
   const progress = Math.min(Math.max(enrollment.progress_percent, 0), 100);
+  const isCompleted = progress === 100 || enrollment.status === "completed";
   const { mutate: unenroll, isPending, isSuccess } = useUnenrollCourse();
 
   // Instantly hide the card once the unsubscribe request succeeds
@@ -201,8 +275,18 @@ function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
   }
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border/70 bg-background/80 shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10">
-      <div className={`relative h-44 shrink-0 overflow-hidden p-5 text-primary-foreground ${course.is_premium ? "bg-gradient-to-br from-amber-500 via-orange-500 to-indigo-700" : "bg-gradient-to-br from-primary via-blue-500 to-indigo-600"}`}>
+    <article 
+      className={`group flex h-full flex-col overflow-hidden rounded-3xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+        isCompleted
+          ? "border-emerald-500/30 bg-emerald-500/[0.02] shadow-sm hover:border-emerald-500/50 hover:shadow-emerald-500/5"
+          : "border-border/70 bg-background/80 shadow-sm hover:border-primary/30 hover:shadow-primary/10"
+      }`}
+    >
+      <div className={`relative h-44 shrink-0 overflow-hidden p-5 text-primary-foreground ${
+        course.is_premium 
+          ? "bg-gradient-to-br from-amber-500 via-orange-500 to-indigo-700" 
+          : "bg-gradient-to-br from-primary via-blue-500 to-indigo-600"
+      }`}>
         {course.image_url ? (
           <img
             src={course.image_url}
@@ -210,14 +294,24 @@ function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
             className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 opacity-80"
           />
         ) : null}
-        <div className={`absolute inset-0 ${course.is_premium ? "bg-gradient-to-br from-slate-950/55 via-amber-700/40 to-indigo-900/55" : "bg-gradient-to-br from-slate-950/45 via-primary/30 to-indigo-700/45"}`} />
+        <div className={`absolute inset-0 ${
+          course.is_premium 
+            ? "bg-gradient-to-br from-slate-950/55 via-amber-700/40 to-indigo-900/55" 
+            : "bg-gradient-to-br from-slate-950/45 via-primary/30 to-indigo-700/45"
+        }`} />
         <div className="absolute left-4 top-4 flex flex-wrap gap-2 z-10">
           <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur">
             Level {course.level}
           </span>
-          <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur">
-            {enrollment.status}
-          </span>
+          {isCompleted ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-200 backdrop-blur">
+              <CheckCircle2 className="h-3 w-3" /> Завершено
+            </span>
+          ) : (
+            <span className="rounded-full border border-white/20 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur">
+              {enrollment.status}
+            </span>
+          )}
         </div>
         <h3 className="absolute bottom-4 left-4 right-4 line-clamp-2 text-xl font-black leading-6 text-white z-10">
           {course.title}
@@ -236,10 +330,19 @@ function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
           <div className="mt-5">
             <div className="mb-2 flex items-center justify-between text-xs font-semibold">
               <span className="text-muted-foreground">Прогрес проходження</span>
-              <span>{progress}%</span>
+              <span className={isCompleted ? "text-emerald-600 dark:text-emerald-400 font-bold" : ""}>
+                {progress}%
+              </span>
             </div>
-            <div className="h-2 rounded-full bg-muted">
-              <div className="h-full rounded-full bg-gradient-to-r from-primary to-indigo-600 shadow-sm" style={{ width: `${progress}%` }} />
+            <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <div 
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isCompleted 
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-600 shadow-sm shadow-emerald-500/20" 
+                    : "bg-gradient-to-r from-primary to-indigo-600 shadow-sm"
+                }`} 
+                style={{ width: `${progress}%` }} 
+              />
             </div>
           </div>
 
@@ -259,9 +362,13 @@ function EnrollmentCard({ enrollment }: { enrollment: CourseEnrollment }) {
             </button>
             <Link
               to={`/courses/${course.id}/learn`}
-              className="inline-flex h-11 w-full items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
+              className={`inline-flex h-11 w-full items-center justify-center rounded-2xl px-5 text-sm font-bold shadow-lg transition duration-200 hover:-translate-y-0.5 ${
+                isCompleted
+                  ? "bg-[#00e204] text-slate-950 shadow-[#00e204]/10 hover:bg-[#00d003] hover:shadow-[#00e204]/25"
+                  : "bg-primary text-primary-foreground shadow-primary/20 hover:bg-primary/90"
+              }`}
             >
-              Розпочати курс
+              {isCompleted ? "Повторити матеріал" : "Розпочати курс"}
             </Link>
           </div>
         </div>
