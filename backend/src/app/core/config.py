@@ -14,6 +14,7 @@ class AppSettings(BaseSettings):
     CONTACT_NAME: str | None = None
     CONTACT_EMAIL: str | None = None
     GOOGLE_CLIENT_ID: str | None = None
+    DEFAULT_AVATAR_URL: str = "https://profileimageurl.com"
 
 
 class CryptSettings(BaseSettings):
@@ -212,6 +213,10 @@ class R2Cloudflare(BaseSettings):
     BUCKET_NAME: str = "lingue-pro"
 
 
+class TelegramSettings(BaseSettings):
+    TELEGRAM_BOT_TOKEN: str | None = None
+
+
 class Settings(
     AppSettings,
     SQLiteSettings,
@@ -231,7 +236,8 @@ class Settings(
     ConsoleLoggerSettings,
     EmailSettings,
     FrontendSettings,
-    R2Cloudflare
+    R2Cloudflare,
+    TelegramSettings
 ):
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".env"),

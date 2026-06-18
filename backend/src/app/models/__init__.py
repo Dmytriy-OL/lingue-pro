@@ -19,8 +19,10 @@ from .user_language import UserLanguage
 from .enums import CourseStatus, ExerciseType, ContentType
 from .course_category import CourseCategory
 from .course_category_link import CourseCategoryLink
+from .course_unit import CourseUnit
 from .course_favorite import CourseFavorite
 from .lesson import Lesson
+
 from .exercise import Exercise
 from .exercise_attempt import ExerciseAttempt
 from .user_xp_balance import UserXpBalance
@@ -34,4 +36,6 @@ from .user_tier_subscription import UserTierSubscription
 from .user_friendship import UserFriendship
 from ..core.db.token_blacklist import TokenBlacklist
 from .user_certificate import UserCertificate
+from .lesson_progress import LessonProgress
+
 

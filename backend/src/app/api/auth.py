@@ -1,5 +1,9 @@
 from datetime import datetime, timedelta, UTC
 from typing import Annotated
+import hashlib
+import hmac
+import json
+import urllib.parse
 import httpx
 from pydantic import BaseModel
 
@@ -270,8 +274,9 @@ async def login_with_google(
 
     if not user:
         # Create user (student)
-        name = google_data.get("given_name", google_data.get("name", "User"))
-        surname = google_data.get("family_name", "")
+        raw_name = google_data.get("given_name") or google_data.get("name") or "User"
+        name = raw_name if len(raw_name) >= 2 else "User"
+        surname = google_data.get("family_name") or None
         picture = google_data.get("picture", "https://www.profileimageurl.com")
         
         create_schema = UserCreateInternal(
@@ -299,6 +304,118 @@ async def login_with_google(
                 }
             )
             user["is_email_verified"] = True
+
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    token_payload = {
+        "sub": user["email"],
+        "role": "student"
+    }
+
+    access_token = await create_access_token(data=token_payload, expires_delta=access_token_expires)
+    refresh_token = await create_refresh_token(data=token_payload)
+
+    return Token(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_type="bearer"
+    )
+
+
+def verify_telegram_init_data(init_data: str, token: str) -> dict | None:
+    try:
+        parsed = urllib.parse.parse_qsl(init_data, keep_blank_values=True)
+        params = dict(parsed)
+        
+        tg_hash = params.pop("hash", None)
+        if not tg_hash:
+            return None
+        
+        sorted_params = sorted(params.items())
+        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted_params)
+        
+        secret_key = hmac.new(b"WebAppData", token.encode("utf-8"), hashlib.sha256).digest()
+        computed_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        
+        if computed_hash == tg_hash:
+            return params
+            
+        return None
+    except Exception:
+        return None
+
+
+class TelegramLoginRequest(BaseModel):
+    init_data: str
+
+
+@router.post("/telegram", response_model=Token, dependencies=[Depends(rate_limiter_dependency)])
+async def login_with_telegram(
+    payload: TelegramLoginRequest,
+    db: Annotated[AsyncSession, Depends(async_get_db)]
+) -> Token:
+    if not settings.TELEGRAM_BOT_TOKEN:
+        raise BadRequestException("Telegram bot token is not configured on the server.")
+        
+    tg_data = verify_telegram_init_data(payload.init_data, settings.TELEGRAM_BOT_TOKEN)
+    if not tg_data:
+        raise UnauthorizedException("Invalid Telegram authentication data.")
+        
+    user_json = tg_data.get("user")
+    if not user_json:
+        raise BadRequestException("User data missing from Telegram auth info.")
+        
+    try:
+        user_data = json.loads(user_json)
+    except Exception:
+        raise BadRequestException("Invalid user JSON inside Telegram auth info.")
+        
+    tg_id = user_data.get("id")
+    if not tg_id:
+        raise BadRequestException("Telegram user ID is missing.")
+        
+    username = user_data.get("username")
+    first_name = user_data.get("first_name") or "User"
+    if len(first_name) < 2:
+        first_name = "User"
+        
+    raw_last_name = user_data.get("last_name")
+    last_name = raw_last_name if raw_last_name and len(raw_last_name) >= 2 else None
+    
+    # Check if a user with this telegram_id already exists
+    user = await crud_users.get(db=db, telegram_id=tg_id, is_deleted=False)
+    
+    if not user:
+        # Generate placeholder email to satisfy unique constraint
+        placeholder_email = f"tg_{tg_id}@telegram.com"
+        
+        # Check if this email is already registered (unlikely but possible)
+        user_by_email = await crud_users.get(db=db, email=placeholder_email, is_deleted=False)
+        if user_by_email:
+            # Link it
+            await crud_users.update(db=db, id=user_by_email["id"], object={"telegram_id": tg_id, "telegram_username": username})
+            user = user_by_email
+        else:
+            # Create a new user
+            create_schema = UserCreateInternal(
+                name=first_name,
+                surname=last_name,
+                email=placeholder_email,
+                hashed_password=None,
+                verification_token=None,
+                token_expires_at=None,
+                tier_id=1,
+                is_email_verified=True,
+                registration_completed_at=datetime.now(UTC).replace(tzinfo=None),
+                profile_image_url="https://www.profileimageurl.com",
+                telegram_id=tg_id,
+                telegram_username=username
+            )
+            user = await crud_users.create(db=db, object=create_schema, schema_to_select=None)
+    else:
+        # If user exists, optionally update username if it changed
+        if user.get("telegram_username") != username:
+            await crud_users.update(db=db, id=user["id"], object={"telegram_username": username})
+            user["telegram_username"] = username
 
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     token_payload = {
