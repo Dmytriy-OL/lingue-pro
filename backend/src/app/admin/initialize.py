@@ -74,7 +74,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         required_fields=["email"],
     )
 
-    # Користувачі та підписки
+    # Створення користувачів
     admin.add_view(
         model=User,
         create_schema=UserAdminCreate,
@@ -84,6 +84,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update"},
     )
 
+    # Мови користувачів
     admin.add_view(
         model=UserLanguage,
         create_schema=UserLanguageAdminCreate,
@@ -91,6 +92,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Тарифи
     admin.add_view(
         model=Tier,
         create_schema=TierCreate,
@@ -98,7 +100,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # Довідники
+    # Мови
     admin.add_view(
         model=Language,
         create_schema=LanguageCreate,
@@ -106,7 +108,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
-    # Курси та навчальний контент
+    # Курси
     admin.add_view(
         model=Course,
         create_schema=CourseAdminCreate,
@@ -114,6 +116,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Категорії курсів
     admin.add_view(
         model=CourseCategory,
         create_schema=CourseCategoryAdminCreate,
@@ -121,6 +124,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Зв'язки категорій курсів
     admin.add_view(
         model=CourseCategoryLink,
         create_schema=CourseCategoryLinkAdminCreate,
@@ -128,6 +132,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Модулі
     admin.add_view(
         model=CourseUnit,
         create_schema=CourseUnitAdminCreate,
@@ -135,6 +140,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Уроки
     admin.add_view(
         model=Lesson,
         create_schema=LessonAdminCreate,
@@ -142,6 +148,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Вправи
     admin.add_view(
         model=Exercise,
         create_schema=ExerciseAdminCreate,
@@ -149,6 +156,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Результати навчання
     admin.add_view(
         model=CourseLearningOutcome,
         create_schema=CourseLearningOutcomeAdminCreate,
@@ -156,6 +164,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Улюблені курси
     admin.add_view(
         model=CourseFavorite,
         create_schema=CourseFavoriteAdminCreate,
@@ -179,6 +188,7 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         allowed_actions={"view", "create", "update", "delete"},
     )
 
+    # Статистика виконання вправ
     admin.add_view(
         model=ExerciseAttempt,
         create_schema=ExerciseAttemptAdminCreate,
