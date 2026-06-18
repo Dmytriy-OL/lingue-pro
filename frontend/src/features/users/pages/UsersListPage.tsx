@@ -316,9 +316,11 @@ function FriendCard({ friend, isPending, onRemove }: { friend: Friend; isPending
 }
 
 function Avatar({ user }: { user: User }) {
-  const imageUrl = !user.profile_image_url || user.profile_image_url.includes("profileimageurl.com")
+  const mockAvatar = localStorage.getItem(`mock_avatar_${user.id}`);
+  const imageUrl = mockAvatar || user.profile_image_url;
+  const finalUrl = !imageUrl || imageUrl.includes("profileimageurl.com")
     ? `https://ui-avatars.com/api/?name=${encodeURIComponent((user.name || "U") + " " + (user.surname || ""))}&background=random`
-    : user.profile_image_url;
+    : imageUrl;
 
-  return <img src={imageUrl} alt={user.name || "User"} className="h-12 w-12 shrink-0 rounded-full object-cover" />;
+  return <img src={finalUrl} alt={user.name || "User"} className="h-12 w-12 shrink-0 rounded-full object-cover" />;
 }

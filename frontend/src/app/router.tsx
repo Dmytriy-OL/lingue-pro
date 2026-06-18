@@ -11,7 +11,7 @@ import {
 import { NotFoundPage } from "@/app/pages/NotFoundPage";
 
 import { LandingPage } from "@/features/landing";
-import { LoginPage, RegisterPage, VerifyEmailPage } from "@/features/auth";
+import { LoginPage, RegisterPage, VerifyEmailPage, TelegramAuthPage } from "@/features/auth";
 import { DashboardPage } from "@/features/dashboard";
 import { UsersListPage, ProfilePage } from "@/features/users";
 import { CoursesListPage, CourseDetailPage, CourseLearnPage } from "@/features/courses";
@@ -30,6 +30,8 @@ export function AppRouter() {
           <Route path="/" element={<LandingPage />} />
           <Route path="certificates/verify/:code" element={<CertificateVerifyPage />} />
         </Route>
+
+        <Route path="tg-auth" element={<TelegramAuthPage />} />
 
         <Route
           element={

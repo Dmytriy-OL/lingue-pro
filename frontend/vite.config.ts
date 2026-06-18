@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: false,
       host: true,
+      allowedHosts: true,
     },
     preview: {
       port: 4173,
