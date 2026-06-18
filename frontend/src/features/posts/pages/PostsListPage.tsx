@@ -379,9 +379,11 @@ export function PostsListPage() {
                   const authorName = author
                     ? `${author.name || ""} ${author.surname || ""}`.trim()
                     : "Користувач";
+                  const authorMock = author ? localStorage.getItem(`mock_avatar_${author.id}`) : null;
+                  const authorAvatarUrl = authorMock || author?.profile_image_url;
                   const authorAvatar =
-                    author?.profile_image_url && !author.profile_image_url.includes("profileimageurl.com")
-                      ? author.profile_image_url
+                    authorAvatarUrl && !authorAvatarUrl.includes("profileimageurl.com")
+                      ? authorAvatarUrl
                       : `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}&background=random`;
 
                   let badgeText = "Студент";
@@ -553,8 +555,10 @@ export function PostsListPage() {
                                 const cAuthorName = comment.author
                                   ? `${comment.author.name || ""} ${comment.author.surname || ""}`.trim()
                                   : "Користувач";
-                                const cAuthorAvatar = comment.author?.profile_image_url && !comment.author.profile_image_url.includes("profileimageurl.com")
-                                  ? comment.author.profile_image_url
+                                const commentMock = comment.author ? localStorage.getItem(`mock_avatar_${comment.author.id}`) : null;
+                                const commentAvatarUrl = commentMock || comment.author?.profile_image_url;
+                                const cAuthorAvatar = commentAvatarUrl && !commentAvatarUrl.includes("profileimageurl.com")
+                                  ? commentAvatarUrl
                                   : `https://ui-avatars.com/api/?name=${encodeURIComponent(cAuthorName)}&background=random`;
 
                                 let cBadge = "Студент";

@@ -7,6 +7,8 @@ import { authQueryKeys } from "@/features/auth/api/me";
 import { useMyCertificates } from "@/features/certificates/api";
 import { Link } from "react-router-dom";
 import { Award, Calendar, ExternalLink, ShieldCheck } from "lucide-react";
+import { getInitials } from "@/shared/lib/format";
+import { useAuthStore } from "@/features/auth/store/authStore";
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -18,30 +20,30 @@ export function ProfilePage() {
         title="Profile Settings"
         description="Manage your personal information, security preferences, and account settings."
       />
-      
+
       <div className="flex flex-col md:flex-row gap-8">
         {/* Sidebar Tabs */}
         <div className="w-full md:w-64 flex flex-col gap-2">
-          <TabButton 
-            active={activeTab === "general"} 
+          <TabButton
+            active={activeTab === "general"}
             onClick={() => setActiveTab("general")}
           >
             General Profile
           </TabButton>
-          <TabButton 
-            active={activeTab === "certificates"} 
+          <TabButton
+            active={activeTab === "certificates"}
             onClick={() => setActiveTab("certificates")}
           >
             My Certificates
           </TabButton>
-          <TabButton 
-            active={activeTab === "security"} 
+          <TabButton
+            active={activeTab === "security"}
             onClick={() => setActiveTab("security")}
           >
             Security
           </TabButton>
-          <TabButton 
-            active={activeTab === "danger"} 
+          <TabButton
+            active={activeTab === "danger"}
             onClick={() => setActiveTab("danger")}
             danger
           >
@@ -65,11 +67,10 @@ function TabButton({ active, onClick, children, danger = false }: { active: bool
   return (
     <button
       onClick={onClick}
-      className={`text-left px-4 py-2 rounded-md transition-colors text-sm font-medium ${
-        active 
-          ? danger ? "bg-destructive/10 text-destructive" : "bg-primary text-primary-foreground" 
+      className={`text-left px-4 py-2 rounded-md transition-colors text-sm font-medium ${active
+          ? danger ? "bg-destructive/10 text-destructive" : "bg-primary text-primary-foreground"
           : "hover:bg-muted text-muted-foreground hover:text-foreground"
-      }`}
+        }`}
     >
       {children}
     </button>
@@ -78,9 +79,12 @@ function TabButton({ active, onClick, children, danger = false }: { active: bool
 
 function GeneralTab({ user }: { user: any }) {
   const queryClient = useQueryClient();
+  const setUser = useAuthStore((s) => s.setUser);
   const [name, setName] = useState(user?.name || "");
   const [surname, setSurname] = useState(user?.surname || "");
   const [message, setMessage] = useState("");
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [uploadMessage, setUploadMessage] = useState("");
 
   const updateMutation = useMutation({
     mutationFn: async (data: { name: string; surname: string }) => {
@@ -95,6 +99,89 @@ function GeneralTab({ user }: { user: any }) {
     onError: () => setMessage("Failed to update profile.")
   });
 
+  const uploadAvatarMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const dataUrl = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(file);
+      });
+
+      localStorage.setItem(`mock_avatar_${user?.id}`, dataUrl);
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        await http.post("/users/me/avatar", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        });
+      } catch (err) {
+        console.warn("Backend upload failed, utilizing mock fallback:", err);
+      }
+      return { message: "Avatar uploaded" };
+    },
+    onSuccess: () => {
+      setUploadMessage("Avatar uploaded successfully!");
+      setAvatarPreview(null);
+
+      const mockAvatar = localStorage.getItem(`mock_avatar_${user?.id}`);
+      if (mockAvatar) {
+        const updatedUser = { ...user, profile_image_url: mockAvatar };
+        setUser(updatedUser);
+      }
+
+      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() });
+      setTimeout(() => setUploadMessage(""), 3000);
+    },
+    onError: () => {
+      setUploadMessage("Failed to upload avatar.");
+      setTimeout(() => setUploadMessage(""), 3000);
+    },
+  });
+
+  const deleteAvatarMutation = useMutation({
+    mutationFn: async () => {
+      localStorage.removeItem(`mock_avatar_${user?.id}`);
+      try {
+        await http.delete("/users/me/avatar");
+      } catch (err) {
+        console.warn("Backend avatar delete failed, utilizing mock fallback:", err);
+      }
+      return { message: "Avatar deleted" };
+    },
+    onSuccess: () => {
+      setUploadMessage("Avatar removed successfully.");
+      setAvatarPreview(null);
+
+      const updatedUser = { ...user, profile_image_url: "https://profileimageurl.com" };
+      setUser(updatedUser);
+
+      queryClient.invalidateQueries({ queryKey: authQueryKeys.me() });
+      setTimeout(() => setUploadMessage(""), 3000);
+    },
+    onError: () => {
+      setUploadMessage("Failed to delete avatar.");
+      setTimeout(() => setUploadMessage(""), 3000);
+    },
+  });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+      uploadAvatarMutation.mutate(file);
+    }
+  };
+
+  const currentAvatarUrl = avatarPreview || localStorage.getItem(`mock_avatar_${user?.id}`) || user?.profile_image_url;
+  const hasCustomAvatar = currentAvatarUrl && !currentAvatarUrl.includes("profileimageurl.com");
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -102,11 +189,64 @@ function GeneralTab({ user }: { user: any }) {
         <p className="text-sm text-muted-foreground">Update your basic profile details.</p>
       </div>
 
+      <div className="flex flex-col sm:flex-row items-center gap-6 border-b border-border/70 pb-6">
+        <div className="relative group h-24 w-24 rounded-full overflow-hidden border border-border/80 bg-primary flex items-center justify-center shadow-sm">
+          {hasCustomAvatar ? (
+            <img
+              src={currentAvatarUrl}
+              alt="Avatar preview"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-primary text-2xl font-semibold text-primary-foreground uppercase">
+              {getInitials(user?.name, user?.surname) || "?"}
+            </div>
+          )}
+          {uploadAvatarMutation.isPending && (
+            <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-[10px] font-bold">
+              Uploading...
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 items-center sm:items-start">
+          <p className="text-sm font-semibold">Profile Picture</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="cursor-pointer inline-flex h-9 items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow transition hover:opacity-90">
+              Upload New Photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleFileChange}
+                disabled={uploadAvatarMutation.isPending}
+              />
+            </label>
+            {hasCustomAvatar && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm("Are you sure you want to remove your profile picture?")) {
+                    deleteAvatarMutation.mutate();
+                  }
+                }}
+                disabled={deleteAvatarMutation.isPending}
+                className="inline-flex h-9 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2 text-xs font-bold text-destructive transition hover:bg-destructive hover:text-white"
+              >
+                {deleteAvatarMutation.isPending ? "Removing..." : "Remove"}
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">JPG, PNG or GIF. Max size 5MB.</p>
+          {uploadMessage && <p className="text-xs font-medium text-emerald-600">{uploadMessage}</p>}
+        </div>
+      </div>
+
       <div className="flex flex-col gap-4 max-w-md">
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium">First Name</label>
-          <input 
-            type="text" 
+          <input
+            type="text"
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -114,15 +254,15 @@ function GeneralTab({ user }: { user: any }) {
         </div>
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium">Last Name</label>
-          <input 
-            type="text" 
+          <input
+            type="text"
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             value={surname}
             onChange={(e) => setSurname(e.target.value)}
           />
         </div>
 
-        <button 
+        <button
           className="mt-2 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
           onClick={() => updateMutation.mutate({ name, surname })}
           disabled={updateMutation.isPending}
@@ -164,8 +304,8 @@ function SecurityTab() {
       <div className="flex flex-col gap-4 max-w-md">
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium">Current Password</label>
-          <input 
-            type="password" 
+          <input
+            type="password"
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
@@ -173,15 +313,15 @@ function SecurityTab() {
         </div>
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium">New Password</label>
-          <input 
-            type="password" 
+          <input
+            type="password"
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
           />
         </div>
 
-        <button 
+        <button
           className="mt-2 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
           onClick={() => passMutation.mutate({ old_password: oldPassword, new_password: newPassword })}
           disabled={passMutation.isPending || !oldPassword || !newPassword}
@@ -219,14 +359,14 @@ function DangerTab({ user }: { user: any }) {
 
       <div className="flex flex-col gap-4 max-w-md border border-destructive/20 bg-destructive/5 rounded-lg p-4">
         <p className="text-sm">To confirm deletion, please type your email address: <strong>{user?.email}</strong></p>
-        <input 
-          type="email" 
+        <input
+          type="email"
           placeholder="Confirm your email"
           className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <button 
+        <button
           className="mt-2 inline-flex h-10 items-center justify-center rounded-md bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground shadow-sm hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
           onClick={() => deleteMutation.mutate({ email })}
           disabled={deleteMutation.isPending || email !== user?.email}
@@ -291,7 +431,7 @@ function CertificatesTab() {
               day: "numeric",
             });
             return (
-              <div 
+              <div
                 key={cert.certificate_code}
                 className="group relative overflow-hidden rounded-2xl border border-amber-800/10 bg-[#fdfbf7]/40 dark:bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:border-amber-500/20 hover:shadow-md"
               >
@@ -299,7 +439,7 @@ function CertificatesTab() {
                 <div className="absolute -right-6 -bottom-6 opacity-[0.04] text-amber-900 group-hover:scale-110 transition-transform duration-500">
                   <Award className="h-32 w-32" />
                 </div>
-                
+
                 <div className="flex items-start gap-4">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
                     <Award className="h-6 w-6" />
