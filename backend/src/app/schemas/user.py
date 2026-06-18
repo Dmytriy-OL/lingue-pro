@@ -7,8 +7,8 @@ from ..core.schemas import PersistentDeletion, TimestampSchema, UUIDSchema
 
 
 class UserBase(BaseModel):
-    name: Annotated[str, Field(min_length=2, max_length=30, default=None, examples=["User Userson"])]
-    surname: Annotated[str, Field(min_length=2, max_length=30, default=None, examples=["Userson"])]
+    name: Annotated[Optional[str], Field(min_length=2, max_length=30, default=None, examples=["User Userson"])] = None
+    surname: Annotated[Optional[str], Field(min_length=2, max_length=30, default=None, examples=["Userson"])] = None
     email: Annotated[EmailStr, Field(examples=["user.userson@example.com"])]
 
 
@@ -65,6 +65,8 @@ class UserCreateInternal(UserBase):
     is_email_verified: bool = False
     registration_completed_at: Optional[datetime] = None
     profile_image_url: Optional[str] = None
+    telegram_id: Optional[int] = None
+    telegram_username: Optional[str] = None
 
 
 class UserUpdate(BaseModel):
@@ -81,6 +83,8 @@ class UserUpdateInternal(BaseModel):
     verification_token: Optional[str] = None
     token_expires_at: Optional[datetime] = None
     registration_completed_at: Optional[datetime] = None
+    telegram_id: Optional[int] = None
+    telegram_username: Optional[str] = None
 
 
 class NewPasswordBase(BaseModel):

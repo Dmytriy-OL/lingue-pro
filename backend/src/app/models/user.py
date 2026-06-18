@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Optional, TYPE_CHECKING
 import uuid as uuid_pkg
 from uuid6 import uuid7
-from sqlalchemy import DateTime, ForeignKey, String, Boolean
+from sqlalchemy import DateTime, ForeignKey, String, Boolean, BigInteger
 from sqlalchemy.dialects.postgresql import UUID
 from ..core.db.database import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,6 +29,8 @@ class User(Base):
     name: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, default=None)
     surname: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, default=None)
     hashed_password: Mapped[Optional[str]] = mapped_column(String, nullable=True, default=None)
+    telegram_id: Mapped[Optional[int]] = mapped_column(BigInteger, unique=True, nullable=True, default=None)
+    telegram_username: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, default=None)
 
     verification_token: Mapped[Optional[str]] = mapped_column(String, nullable=True, index=True, default=None)
     token_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, default=None)

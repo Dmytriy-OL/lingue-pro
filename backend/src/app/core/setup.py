@@ -216,6 +216,7 @@ def create_application(
         application.add_middleware(
             CORSMiddleware,
             allow_origins=settings.CORS_ORIGINS,
+            allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|.*\.lhr\.life)(:\d+)?",
             allow_credentials=True,
             allow_methods=settings.CORS_METHODS,
             allow_headers=settings.CORS_HEADERS,
