@@ -24,6 +24,7 @@ from ..models.post import Post
 from ..models.tier import Tier
 from ..models.user import User
 from ..models.user_language import UserLanguage
+from ..models.user_xp_balance import UserXpBalance
 
 # Імпорт схем
 from ..schemas.admin import (
@@ -52,6 +53,8 @@ from ..schemas.admin import (
     UserAdminInternal,
     UserAdminUpdate,
     UserLanguageAdminCreate,
+    UserXpBalanceAdminCreate,
+    UserXpBalanceAdminUpdate,
 )
 from ..schemas.language import (
     LanguageCreate,
@@ -193,6 +196,14 @@ def register_admin_views(admin: CRUDAdmin) -> None:
         model=ExerciseAttempt,
         create_schema=ExerciseAttemptAdminCreate,
         update_schema=ExerciseAttemptAdminUpdate,
+        allowed_actions={"view", "create", "update", "delete"},
+    )
+
+    # Баланс XP
+    admin.add_view(
+        model=UserXpBalance,
+        create_schema=UserXpBalanceAdminCreate,
+        update_schema=UserXpBalanceAdminUpdate,
         allowed_actions={"view", "create", "update", "delete"},
     )
 

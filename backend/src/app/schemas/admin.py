@@ -318,3 +318,18 @@ class ExerciseAttemptAdminUpdate(BaseModel):
     is_correct: bool | None = None
     score: Annotated[int | None, Field(default=None, ge=0, le=1000)] = None
     time_spent_seconds: Annotated[int | None, Field(default=None, ge=0, le=86400)] = None
+
+
+class UserXpBalanceAdminCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int, Field(gt=0)]
+    total_xp: Annotated[int, Field(ge=0)] = 0
+
+
+class UserXpBalanceAdminUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: Annotated[int | None, Field(default=None, gt=0)] = None
+    total_xp: Annotated[int | None, Field(default=None, ge=0)] = None
+

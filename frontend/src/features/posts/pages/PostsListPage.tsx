@@ -379,7 +379,7 @@ export function PostsListPage() {
                   const authorName = author
                     ? `${author.name || ""} ${author.surname || ""}`.trim()
                     : "Користувач";
-                  const authorMock = author ? localStorage.getItem(`mock_avatar_${author.id}`) : null;
+                  const authorMock = author ? localStorage.getItem(`mock_avatar_${(author as any).id}`) : null;
                   const authorAvatarUrl = authorMock || author?.profile_image_url;
                   const authorAvatar =
                     authorAvatarUrl && !authorAvatarUrl.includes("profileimageurl.com")
@@ -555,7 +555,7 @@ export function PostsListPage() {
                                 const cAuthorName = comment.author
                                   ? `${comment.author.name || ""} ${comment.author.surname || ""}`.trim()
                                   : "Користувач";
-                                const commentMock = comment.author ? localStorage.getItem(`mock_avatar_${comment.author.id}`) : null;
+                                const commentMock = comment.author ? localStorage.getItem(`mock_avatar_${(comment.author as any).id}`) : null;
                                 const commentAvatarUrl = commentMock || comment.author?.profile_image_url;
                                 const cAuthorAvatar = commentAvatarUrl && !commentAvatarUrl.includes("profileimageurl.com")
                                   ? commentAvatarUrl

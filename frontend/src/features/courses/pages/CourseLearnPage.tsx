@@ -581,9 +581,9 @@ function ImageLessonCard({ imageUrl, title, transcript }: { imageUrl: string; ti
           <summary className="cursor-pointer text-sm font-black text-foreground">
             Показати опис зображення
           </summary>
-          <p className="mt-4 whitespace-pre-line rounded-2xl border border-border/70 bg-card p-4 text-sm leading-7 text-muted-foreground">
-            {transcript}
-          </p>
+          <div className="mt-4 rounded-2xl border border-border/70 bg-card p-4">
+            {renderFormattedText(transcript)}
+          </div>
         </details>
       ) : null}
     </div>
@@ -637,9 +637,9 @@ function VideoLessonCard({ videoUrl, transcript }: { videoUrl: string; transcrip
           <summary className="cursor-pointer text-sm font-black text-white">
             Показати transcript відео
           </summary>
-          <p className="mt-4 whitespace-pre-line rounded-2xl border border-white/15 bg-white/10 p-4 text-sm leading-7 text-white/80">
-            {transcript}
-          </p>
+          <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 p-4">
+            {renderFormattedText(transcript, "text-white/80")}
+          </div>
         </details>
       ) : null}
     </div>
@@ -680,9 +680,9 @@ function AudioLessonCard({ audioUrl, transcript }: { audioUrl: string; transcrip
           <summary className="cursor-pointer text-sm font-black text-foreground">
             Показати transcript аудіо
           </summary>
-          <p className="mt-4 whitespace-pre-line rounded-2xl border border-border/70 bg-card p-4 text-sm leading-7 text-muted-foreground">
-            {transcript}
-          </p>
+          <div className="mt-4 rounded-2xl border border-border/70 bg-card p-4">
+            {renderFormattedText(transcript)}
+          </div>
         </details>
       ) : null}
     </div>
@@ -713,6 +713,111 @@ function getVideoEmbedUrl(url: string) {
   return url;
 }
 
+function parseInlineStyles(line: string) {
+  const regex = /(\*\*[^*]+\*\*|\*[^*]+\*|"[^"]+"|[“"][^”"]+[”"]|\([^)]+\))/g;
+  const parts = line.split(regex);
+
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={i} className="font-extrabold text-primary bg-primary/5 px-1.5 py-0.5 rounded">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*")) {
+      return (
+        <strong key={i} className="font-extrabold text-primary bg-primary/5 px-1.5 py-0.5 rounded">
+          {part.slice(1, -1)}
+        </strong>
+      );
+    }
+    if (
+      (part.startsWith('"') && part.endsWith('"')) ||
+      (part.startsWith("“") && part.endsWith("”"))
+    ) {
+      return (
+        <span
+          key={i}
+          className="mx-0.5 rounded-lg border border-slate-200/80 bg-slate-100 px-2 py-0.5 font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+        >
+          {part}
+        </span>
+      );
+    }
+    if (part.startsWith("(") && part.endsWith(")")) {
+      return (
+        <span key={i} className="ml-1 text-xs font-semibold italic text-muted-foreground/80 select-none">
+          {part}
+        </span>
+      );
+    }
+    return part;
+  });
+}
+
+function renderFormattedText(text: string, textColorClass = "text-muted-foreground") {
+  if (!text) return null;
+
+  const lines = text.split("\n");
+
+  return (
+    <div className="space-y-3">
+      {lines.map((line, index) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={index} className="h-2" />;
+        }
+
+        const listMatch = trimmed.match(/^[-*]\s+(.*)/);
+        if (listMatch) {
+          return (
+            <div key={index} className="flex items-start gap-2 pl-2">
+              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <div className={`flex-1 text-sm leading-7 ${textColorClass}`}>
+                {parseInlineStyles(listMatch[1] ?? "")}
+              </div>
+            </div>
+          );
+        }
+
+        const dialogueMatch = trimmed.match(/^([^:\n]{1,15}):\s*(.*)$/);
+        if (dialogueMatch) {
+          const speaker = (dialogueMatch[1] ?? "").trim();
+          const rest = (dialogueMatch[2] ?? "").trim();
+
+          const isUser = speaker.toLowerCase() === "ви";
+          const speakerClass = isUser
+            ? "bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-500/20"
+            : "bg-primary/10 text-primary border-primary/20";
+
+          return (
+            <div
+              key={index}
+              className="flex flex-col gap-1 rounded-2xl border border-border/40 bg-muted/20 p-3 shadow-sm transition hover:bg-muted/40 sm:flex-row sm:items-baseline sm:gap-3"
+            >
+              <span
+                className={`inline-flex w-fit items-center rounded-xl border px-2.5 py-0.5 text-xs font-black uppercase tracking-wider select-none ${speakerClass}`}
+              >
+                {speaker}
+              </span>
+              <div className={`flex-1 text-sm leading-7 ${textColorClass}`}>
+                {parseInlineStyles(rest)}
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <p key={index} className={`text-sm leading-7 ${textColorClass}`}>
+            {parseInlineStyles(trimmed)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 function ContentPanel({
   icon,
   label,
@@ -741,7 +846,7 @@ function ContentPanel({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-black uppercase tracking-wide text-current">{label}</p>
           <h4 className="mt-1 text-lg font-black text-foreground">{title}</h4>
-          <p className="mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground">{text}</p>
+          <div className="mt-3">{renderFormattedText(text)}</div>
         </div>
       </div>
     </div>
@@ -1185,7 +1290,7 @@ function ExercisePracticePanel({
             {hasPro && (isCorrect || showCorrectAnswerAndExplanation) && exercise.explanation ? (
               <div className="border-t border-border/70 bg-muted/30 p-5">
                 <p className="text-xs font-black uppercase tracking-wide text-primary">Пояснення</p>
-                <p className="mt-3 whitespace-pre-line text-sm font-medium leading-7 text-muted-foreground">{exercise.explanation}</p>
+                <div className="mt-3">{renderFormattedText(exercise.explanation, "font-medium text-muted-foreground")}</div>
               </div>
             ) : null}
 

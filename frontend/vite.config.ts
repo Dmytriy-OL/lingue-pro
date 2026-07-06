@@ -17,6 +17,12 @@ export default defineConfig(({ mode }) => {
       strictPort: false,
       host: true,
       allowedHosts: true,
+      proxy: {
+        '/api': {
+          target: 'http://localhost:8000',
+          changeOrigin: true,
+        }
+      }
     },
     preview: {
       port: 4173,

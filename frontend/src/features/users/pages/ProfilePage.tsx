@@ -68,8 +68,8 @@ function TabButton({ active, onClick, children, danger = false }: { active: bool
     <button
       onClick={onClick}
       className={`text-left px-4 py-2 rounded-md transition-colors text-sm font-medium ${active
-          ? danger ? "bg-destructive/10 text-destructive" : "bg-primary text-primary-foreground"
-          : "hover:bg-muted text-muted-foreground hover:text-foreground"
+        ? danger ? "bg-destructive/10 text-destructive" : "bg-primary text-primary-foreground"
+        : "hover:bg-muted text-muted-foreground hover:text-foreground"
         }`}
     >
       {children}

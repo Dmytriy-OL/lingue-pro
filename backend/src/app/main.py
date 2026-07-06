@@ -14,14 +14,10 @@ admin = create_admin_interface()
 @asynccontextmanager
 async def lifespan_with_admin(app: FastAPI) -> AsyncGenerator[None, None]:
     """Custom lifespan that includes admin initialization."""
-    # Get the default lifespan
     default_lifespan = lifespan_factory(settings)
 
-    # Run the default lifespan initialization and our admin initialization
     async with default_lifespan(app):
-        # Initialize admin interface if it exists
         if admin:
-            # Initialize admin database and setup
             await admin.initialize()
 
         yield
